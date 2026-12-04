@@ -35,3 +35,8 @@ export async function activate(req, res) {
   res.cookie(AUTH_COOKIE, token, cookieOptions);
   ok(res, { user });
 }
+
+export async function changePassword(req, res) {
+  await authService.changePassword(req.user.id, req.valid.body, req.ip);
+  noContent(res);
+}
