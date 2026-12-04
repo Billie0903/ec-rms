@@ -74,3 +74,27 @@ function assertInviteUsable(invite) {
   }
   if (invite.user_status === 'disabled') throw ApiError.forbidden('This account has been disabled.');
 }
+
+export async function changePassword(userId, { currentPassword, newPassword }, ip) {
+  const user = await userModel.findByIdWithHash(userId);
+  if (!user || user.status !== 'active') {
+    throw ApiError.unauthorized();
+  }
+
+  const passwordOk = await bcrypt.compare(currentPassword, user.password_hash || DUMMY_HASH);
+  if (!user.password_hash || !passwordOk) {
+    throw ApiError.badRequest('Current password is incorrect.', [
+      { field: 'currentPassword', message: 'Current password is incorrect.' },
+    ]);
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+
+  await withTransaction(async (conn) => {
+    await userModel.updatePasswordHash(user.id, passwordHash, conn);
+    await audit.record(
+      { actorId: user.id, action: 'auth.change_password', entityType: 'user', entityId: user.id, ip },
+      conn
+    );
+  });
+}
