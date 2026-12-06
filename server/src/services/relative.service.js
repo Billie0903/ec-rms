@@ -44,7 +44,7 @@ export async function link(residentId, data, actor, ip) {
     }
 
     await audit.record({ actorId: actor.id, action: 'relative.link', entityType: 'resident', entityId: Number(residentId),
-      after: { relativeUserId: user.id, accessLevel: data.accessLevel }, ip }, conn);
+      after: { relativeUserId: user.id, accessLevel: data.accessLevel, photoConsent: data.photoConsent }, ip }, conn);
     return { link: await relativeModel.findById(linkId, conn), user, invite };
   });
 
@@ -60,7 +60,8 @@ export async function update(linkId, data, actor, ip) {
 
   const action = data.active === false ? 'relative.unlink' : data.active === true && !existing.active ? 'relative.relink' : 'relative.update';
   await audit.record({ actorId: actor.id, action, entityType: 'resident', entityId: existing.residentId,
-    before: { accessLevel: existing.accessLevel, active: existing.active },
-    after: { accessLevel: data.accessLevel ?? existing.accessLevel, active: data.active ?? existing.active, relativeUserId: existing.relativeUserId }, ip });
+    before: { accessLevel: existing.accessLevel, photoConsent: existing.photoConsent, active: existing.active },
+    after: { accessLevel: data.accessLevel ?? existing.accessLevel, photoConsent: data.photoConsent ?? existing.photoConsent,
+      active: data.active ?? existing.active, relativeUserId: existing.relativeUserId }, ip });
   return relativeModel.findById(linkId);
 }

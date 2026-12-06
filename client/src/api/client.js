@@ -14,13 +14,15 @@ export class ApiError extends Error {
 }
 
 async function request(method, path, body) {
+  // FormData (file uploads) is sent as multipart; the browser sets its Content-Type.
+  const isForm = body instanceof FormData;
   let res;
   try {
     res = await fetch(`/api${path}`, {
       method,
       credentials: 'include',
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
     });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.');

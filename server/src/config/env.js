@@ -1,4 +1,8 @@
 import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 function required(name) {
   const value = process.env[name];
@@ -25,6 +29,10 @@ export const env = {
     secret: required('JWT_SECRET'),
     expiresIn: process.env.JWT_EXPIRES_IN || '8h',
   },
+
+  // Uploaded photos. Keep this OUTSIDE any public web folder: files are only served
+  // through the authenticated /api/files endpoints. Relative paths start from server/.
+  uploadDir: path.resolve(serverRoot, process.env.UPLOAD_DIR || 'uploads'),
 
   inviteTtlHours: Number(process.env.INVITE_TTL_HOURS || 72),
 

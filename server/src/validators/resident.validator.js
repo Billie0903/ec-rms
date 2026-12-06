@@ -27,7 +27,6 @@ const residentFields = {
   cognitiveStatus: optionalText(255),
   primaryDoctor: optionalText(100),
   preferredHospital: optionalText(150),
-  photoUrl: z.preprocess((v) => (v === '' ? null : v), z.string().url('Must be a valid URL.').max(500).nullable().optional()),
 };
 
 export const createResidentSchema = z.object(residentFields)

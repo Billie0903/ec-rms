@@ -4,6 +4,7 @@ import * as relativeModel from '../models/relative.model.js';
 import * as residentModel from '../models/resident.model.js';
 import * as health from '../models/health.model.js';
 import * as care from '../models/care.model.js';
+import { updatesForRelative } from './photo.service.js';
 
 /**
  * Everything a relative sees goes through here. Access is decided on the
@@ -29,6 +30,10 @@ export async function getResident(residentId, user) {
     publishedSummaries(residentId),
   ]);
   const out = { resident, relationship: link.relationship, accessLevel: link.accessLevel, schedules, summaries };
+
+  // Only with full access AND photo consent; otherwise the key is left out entirely.
+  const photoUpdates = await updatesForRelative(residentId, link);
+  if (photoUpdates) out.photoUpdates = photoUpdates;
 
   if (link.accessLevel === 'full') {
     const [allergies, conditions, medications, vitals, notes] = await Promise.all([

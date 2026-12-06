@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
 import { pool } from '../config/db.js';
+import { residentPhotoUrlSql } from '../utils/photoUrls.js';
 
 const SELECT = `
   SELECT r.id, r.resident_code AS residentCode, r.full_name AS fullName, r.date_of_birth AS dateOfBirth,
-         TIMESTAMPDIFF(YEAR, r.date_of_birth, CURDATE()) AS age, r.gender, r.photo_url AS photoUrl, r.room,
+         TIMESTAMPDIFF(YEAR, r.date_of_birth, CURDATE()) AS age, r.gender, ${residentPhotoUrlSql()} AS photoUrl, r.room,
          r.admission_date AS admissionDate, r.status, r.mobility_level AS mobilityLevel, r.fall_risk AS fallRisk,
          r.diet_notes AS dietNotes, r.cognitive_status AS cognitiveStatus, r.primary_doctor AS primaryDoctor,
          r.preferred_hospital AS preferredHospital, r.archived_at AS archivedAt,
@@ -19,7 +20,7 @@ const SORT_COLUMNS = {
 };
 
 const COLUMN_MAP = {
-  fullName: 'full_name', dateOfBirth: 'date_of_birth', gender: 'gender', photoUrl: 'photo_url', room: 'room',
+  fullName: 'full_name', dateOfBirth: 'date_of_birth', gender: 'gender', room: 'room',
   admissionDate: 'admission_date', status: 'status', mobilityLevel: 'mobility_level', fallRisk: 'fall_risk',
   dietNotes: 'diet_notes', cognitiveStatus: 'cognitive_status', primaryDoctor: 'primary_doctor',
   preferredHospital: 'preferred_hospital',

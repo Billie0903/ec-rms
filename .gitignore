@@ -19,3 +19,6 @@ Thumbs.db
 # Editors
 .vscode/
 .idea/
+
+# Uploaded photos (private resident data, never commit)
+server/uploads/

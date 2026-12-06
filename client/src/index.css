@@ -249,3 +249,22 @@ textarea.input { resize: vertical; min-height: 80px; }
 .plain-list { margin: 0; padding-left: 1.2rem; }
 .plain-list li { margin-bottom: 0.3rem; }
 .center { text-align: center; }
+
+/* ---- Photos (staff side) ---- */
+.avatar-sm { width: 36px; height: 36px; font-size: 0.8rem; }
+.avatar-xl { width: 88px; height: 88px; font-size: 1.6rem; }
+.name-cell { display: inline-flex; align-items: center; gap: 0.6rem; }
+.resident-heading { display: flex; align-items: center; gap: 1rem; }
+.profile-photo { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+.profile-photo-actions { display: flex; }
+.profile-photo-actions .btn-link { font-size: 0.85rem; padding: 0.1rem 0.35rem; }
+.photo-grid { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+.photo-card { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); display: flex; flex-direction: column; }
+.photo-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--bg); }
+.photo-card-body { padding: 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.photo-card-body p { margin: 0; white-space: pre-wrap; }
+.photo-preview { display: block; max-width: 100%; max-height: 260px; border-radius: 8px; margin: 0 0 1rem; object-fit: contain; background: var(--bg); }
+@media (max-width: 600px) {
+  .resident-heading { align-items: flex-start; }
+  .avatar-xl { width: 64px; height: 64px; font-size: 1.2rem; }
+}

@@ -1,6 +1,8 @@
+import multer from 'multer';
 import { ZodError } from 'zod';
 import { ApiError } from '../utils/ApiError.js';
 import { isProduction } from '../config/env.js';
+import { MAX_UPLOAD_MB } from './upload.js';
 
 export function notFoundHandler(req, res, next) {
   next(ApiError.notFound(`Route ${req.method} ${req.originalUrl} does not exist.`));
@@ -11,6 +13,11 @@ export function notFoundHandler(req, res, next) {
 export function errorHandler(err, req, res, next) {
   if (err instanceof ZodError) {
     err = ApiError.badRequest('Some fields are invalid.', formatZodIssues(err));
+  }
+
+  if (err instanceof multer.MulterError) {
+    const message = err.code === 'LIMIT_FILE_SIZE' ? `The photo is too large. The limit is ${MAX_UPLOAD_MB} MB.` : 'The upload could not be read. Send one photo in the "photo" field.';
+    err = ApiError.badRequest(message, [{ field: 'photo', message }]);
   }
 
   if (err?.code === 'ER_DUP_ENTRY') {
