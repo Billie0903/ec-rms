@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx
 import { ScheduleList } from '../residents/ScheduleTab.jsx';
 import { ALLERGY_TYPE, MOBILITY, NOTE_CATEGORY, ROUTE, SEVERITY, STATUS, VITAL_FLAGS, formatDate, initials } from '../../utils/labels.js';
 import { errorMessage } from '../../utils/messages.js';
+import PhotoTimeline from './PhotoTimeline.jsx';
 
 
 /** Read-only view for a relative. Sections depend on the access level the server returns. */
@@ -51,7 +52,7 @@ export default function FamilyResidentPage() {
           </>
         )}
       </div>
-
+    {data.photoUpdates && <PhotoTimeline items={data.photoUpdates} />}
       <div className="card">
         <h2 className="h2">Lịch sắp tới</h2>
         {schedules.length === 0 ? <p className="muted">Chưa có lịch nào sắp tới.</p> : <ScheduleList items={schedules} />}
