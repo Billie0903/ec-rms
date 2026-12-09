@@ -2,49 +2,60 @@ import crypto from 'node:crypto';
 import { pool } from '../config/db.js';
 import { residentPhotoUrlSql } from '../utils/photoUrls.js';
 
+/** Joins a resident's current bed (if any). Use with alias r for residents. */
+export const CURRENT_BED_JOIN = `
+  LEFT JOIN bed_assignments cba ON cba.current_resident = r.id
+  LEFT JOIN beds cb ON cb.id = cba.bed_id
+  LEFT JOIN rooms crm ON crm.id = cb.room_id`;
+
 const SELECT = `
   SELECT r.id, r.resident_code AS residentCode, r.full_name AS fullName, r.date_of_birth AS dateOfBirth,
-         TIMESTAMPDIFF(YEAR, r.date_of_birth, CURDATE()) AS age, r.gender, ${residentPhotoUrlSql()} AS photoUrl, r.room,
+         TIMESTAMPDIFF(YEAR, r.date_of_birth, CURDATE()) AS age, r.gender, ${residentPhotoUrlSql()} AS photoUrl, crm.code AS room,
+         cb.id AS bedId, cb.code AS bedCode, crm.id AS roomId, crm.room_type AS roomType, cba.start_at AS bedSince,
          r.admission_date AS admissionDate, r.status, r.mobility_level AS mobilityLevel, r.fall_risk AS fallRisk,
          r.diet_notes AS dietNotes, r.cognitive_status AS cognitiveStatus, r.primary_doctor AS primaryDoctor,
          r.preferred_hospital AS preferredHospital, r.archived_at AS archivedAt,
          r.created_at AS createdAt, r.updated_at AS updatedAt
-    FROM residents r`;
+    FROM residents r${CURRENT_BED_JOIN}`;
 
 // Whitelisted ORDER BY columns: never put user input straight into SQL.
 const SORT_COLUMNS = {
   name: 'r.full_name',
-  room: 'r.room',
+  room: 'crm.code',
   admissionDate: 'r.admission_date',
   age: 'r.date_of_birth', // older first = earlier date, so flipped below
 };
 
 const COLUMN_MAP = {
-  fullName: 'full_name', dateOfBirth: 'date_of_birth', gender: 'gender', room: 'room',
+  fullName: 'full_name', dateOfBirth: 'date_of_birth', gender: 'gender',
   admissionDate: 'admission_date', status: 'status', mobilityLevel: 'mobility_level', fallRisk: 'fall_risk',
   dietNotes: 'diet_notes', cognitiveStatus: 'cognitive_status', primaryDoctor: 'primary_doctor',
   preferredHospital: 'preferred_hospital',
 };
 
-export async function list({ q, status, fallRisk, sort, order, page, pageSize }) {
+export async function list({ q, status, fallRisk, bed, sort, order, page, pageSize }) {
   const where = [];
   const params = [];
 
   if (q) {
-    where.push('(r.full_name LIKE ? OR r.resident_code LIKE ? OR r.room LIKE ?)');
+    where.push('(r.full_name LIKE ? OR r.resident_code LIKE ? OR cb.code LIKE ?)');
     const like = `%${q}%`;
     params.push(like, like, like);
   }
   if (!status) where.push("r.status <> 'archived'"); // default: hide archived
   else if (status !== 'all') { where.push('r.status = ?'); params.push(status); }
   if (fallRisk) { where.push('r.fall_risk = ?'); params.push(fallRisk); }
+  // Residents still living here (or in hospital) who have no bed yet.
+  if (bed === 'none') where.push("cba.id IS NULL AND r.status IN ('active', 'hospital')");
 
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
   let direction = order === 'desc' ? 'DESC' : 'ASC';
   if (sort === 'age') direction = direction === 'ASC' ? 'DESC' : 'ASC';
-  const orderSql = `ORDER BY ${SORT_COLUMNS[sort]} IS NULL, ${SORT_COLUMNS[sort]} ${direction}, r.id ASC`;
+  const orderSql = sort === 'room'
+    ? `ORDER BY crm.code IS NULL, crm.code ${direction}, cb.position ${direction}, r.id ASC`
+    : `ORDER BY ${SORT_COLUMNS[sort]} IS NULL, ${SORT_COLUMNS[sort]} ${direction}, r.id ASC`;
 
-  const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM residents r ${whereSql}`, params);
+  const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM residents r ${CURRENT_BED_JOIN} ${whereSql}`, params);
   const [rows] = await pool.query(
     `${SELECT} ${whereSql} ${orderSql} LIMIT ? OFFSET ?`,
     [...params, pageSize, (page - 1) * pageSize],

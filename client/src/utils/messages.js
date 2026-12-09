@@ -7,9 +7,21 @@ const BY_CODE = {
   TOO_MANY_REQUESTS: 'Bạn đã thử quá nhiều lần. Vui lòng đợi 15 phút rồi thử lại.',
   VALIDATION_ERROR: 'Một số thông tin chưa hợp lệ.',
   INTERNAL_ERROR: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+  BED_TAKEN: 'Giường này vừa có người được xếp. Vui lòng chọn giường khác.',
+  BED_UNAVAILABLE: 'Giường này đang ngừng sử dụng.',
+  ALREADY_IN_BED: 'Người cao tuổi đang ở giường này rồi.',
+  RESIDENT_NOT_LIVING_HERE: 'Chỉ xếp giường cho người đang ở trung tâm hoặc đang nằm viện.',
+};
+
+/** Messages that need the error's details (names, limits). */
+const WITH_DETAILS = {
+  ROOM_LIMIT: (d) => `Trung tâm giới hạn ${d.maxRooms} phòng. Hãy tăng giới hạn trong phần Cài đặt trước.`,
+  CAPACITY_FULL: (d) => `Trung tâm đã đủ ${d.licensedCapacity} người theo giấy phép.`,
+  BED_OCCUPIED: (d) => `Cần chuyển người đang ở trước: ${d.residents.map((r) => `${r.fullName} (${r.bedCode})`).join(', ')}.`,
 };
 
 export function errorMessage(err, overrides = {}) {
+  if (!overrides[err?.code] && WITH_DETAILS[err?.code] && err.details) return WITH_DETAILS[err.code](err.details);
   return overrides[err?.code] || BY_CODE[err?.code] || err?.message || BY_CODE.INTERNAL_ERROR;
 }
 

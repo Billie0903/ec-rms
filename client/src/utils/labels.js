@@ -20,7 +20,7 @@ export function formatDate(value, withTime = false) {
 export const ROOM_SORT_LABELS = {
   'name:asc': 'Tên A → Z',
   'name:desc': 'Tên Z → A',
-  'room:asc': 'Phòng tăng dần',
+  'room:asc': 'Phòng / giường tăng dần',
   'admissionDate:desc': 'Nhập viện gần đây nhất',
   'admissionDate:asc': 'Nhập viện lâu nhất',
   'age:desc': 'Lớn tuổi nhất',
@@ -56,3 +56,7 @@ export const timeOf = (dateTime) => (dateTime ? String(dateTime).slice(11, 16) :
 export const ACCOUNT_STATUS = { invited: 'Chờ kích hoạt', active: 'Đang hoạt động', disabled: 'Đã khóa' };
 export const ACCESS_LEVEL = { full: 'Đầy đủ', basic: 'Cơ bản' };
 export const initials = (name) => name.split(' ').slice(-2).map((w) => w[0]).join('').toUpperCase();
+
+export const ROOM_TYPE = { vip: 'VIP', standard: 'Tiêu chuẩn', special_care: 'Chăm sóc đặc biệt' };
+export const BED_STATUS = { free: 'Trống', occupied: 'Có người', out_of_service: 'Ngừng sử dụng' };
+export const PLACEMENT_END = { moved: 'Chuyển giường', discharged: 'Xuất viện', deceased: 'Qua đời', archived: 'Lưu trữ hồ sơ' };

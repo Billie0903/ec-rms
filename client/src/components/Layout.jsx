@@ -8,6 +8,7 @@ import { ChangePasswordModal } from './ChangePasswordModal.jsx';
 /** Menu items, each shown only to roles that hold its permission. */
 const NAV = [
   { to: '/residents', label: 'Người cao tuổi', permission: 'residents.read' },
+  { to: '/rooms', label: 'Phòng & giường', permission: 'rooms.read' },
   { to: '/admin/approvals', label: 'Yêu cầu lưu trữ', permission: 'residents.archive' },
   { to: '/admin/users', label: 'Tài khoản', permission: 'users.manage' },
   { to: '/admin/audit', label: 'Nhật ký', permission: 'audit.read' },

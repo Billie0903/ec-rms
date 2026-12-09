@@ -106,7 +106,8 @@ Once a week, staff click **Generate summary** for a resident. The server sends t
 | `/login` | Login | all |
 | `/activate/:token` | Set password and accept privacy notice (registration) | invited users |
 | `/` | Redirects by role: staff go to `/residents`, relatives go to `/family` | all |
-| `/residents` | Resident list: search by name or code, filter by status and fall risk, sort by name, room or admission date, pagination | All staff |
+| `/rooms` | Room map: rooms by zone and floor, each bed free, occupied or out of service, totals against the licensed capacity. Admin adds and edits rooms and the room limit | All staff (edit: Admin) |
+| `/residents` | Resident list: search by name or code, filter by status and fall risk, filter residents without a bed, sort by name, bed or admission date, pagination | All staff |
 | `/residents/new` | Create resident (validated form) | Admin, Office, Head nurse |
 | `/residents/:id` | Resident detail with tabs: Profile · Allergies and conditions · Medications · Vitals · Care notes · Schedule · Summaries · Relatives | All staff (Office sees no medical tabs) |
 | `/residents/:id/edit` | Edit resident | Admin, Office, Head nurse |
@@ -182,7 +183,7 @@ Auth: JWT in an **httpOnly, Secure, SameSite=Lax cookie** (not localStorage). Pa
 
 The same rules are written once as schemas (Zod on the server, mirrored in React forms):
 
-- **Resident:** full name 2 to 100 characters; date of birth in the past with age 50 to 120; admission date not in the future; status from the allowed list; room up to 20 characters.
+- **Resident:** full name 2 to 100 characters; date of birth in the past with age 50 to 120; admission date not in the future; status from the allowed list. Rooms: code of letters and numbers, 0 to 8 beds, at most the room limit (21 by default); a bed holds one resident, and a room shared with another gender needs a confirmation that is logged.
 - **Medication:** name and dose required; times in `HH:MM`; end date not before start date.
 - **Vitals:** blood pressure 50–250 / 30–150; pulse 30–200; temperature 34–42 °C; SpO2 50–100 %; weight 20–200 kg. Values outside the usual range are allowed but flagged.
 - **User:** valid email, unique; Vietnamese phone format; password at least 8 characters with a letter and a number.

@@ -21,10 +21,12 @@ SET NAMES utf8mb4;
 -- Clear old demo data, children first, so this works with foreign key checks ON
 -- (phpMyAdmin's default). DELETE instead of TRUNCATE: TRUNCATE is refused on a
 -- table that other tables reference, even when it is empty.
+DELETE FROM bed_assignments; DELETE FROM beds; DELETE FROM rooms; DELETE FROM settings;
 DELETE FROM photo_updates; DELETE FROM audit_logs; DELETE FROM deletion_requests; DELETE FROM weekly_summaries;
 DELETE FROM schedules; DELETE FROM care_notes; DELETE FROM vital_signs; DELETE FROM medications;
 DELETE FROM health_conditions; DELETE FROM allergies; DELETE FROM resident_relatives; DELETE FROM residents;
 DELETE FROM account_invites; DELETE FROM users;
+ALTER TABLE bed_assignments AUTO_INCREMENT = 1; ALTER TABLE beds AUTO_INCREMENT = 1; ALTER TABLE rooms AUTO_INCREMENT = 1;
 ALTER TABLE photo_updates AUTO_INCREMENT = 1; ALTER TABLE audit_logs AUTO_INCREMENT = 1; ALTER TABLE deletion_requests AUTO_INCREMENT = 1;
 ALTER TABLE weekly_summaries AUTO_INCREMENT = 1; ALTER TABLE schedules AUTO_INCREMENT = 1; ALTER TABLE care_notes AUTO_INCREMENT = 1;
 ALTER TABLE vital_signs AUTO_INCREMENT = 1; ALTER TABLE medications AUTO_INCREMENT = 1; ALTER TABLE health_conditions AUTO_INCREMENT = 1;
@@ -48,16 +50,90 @@ INSERT INTO users (id, full_name, email, phone, password_hash, role, is_owner, s
 INSERT INTO account_invites (user_id, token_hash, expires_at, created_by) VALUES
   (7, SHA2('demo-invite-token-for-tuan-pham-0001', 256), NOW() + INTERVAL 30 DAY, 1);
 
-INSERT INTO residents (id, resident_code, full_name, date_of_birth, gender, room, admission_date, status,
+INSERT INTO residents (id, resident_code, full_name, date_of_birth, gender, admission_date, status,
                        mobility_level, fall_risk, diet_notes, cognitive_status, primary_doctor, preferred_hospital, created_by) VALUES
-  (1, 'RS-0001', 'Nguyễn Văn An',   '1940-03-12', 'male',   'A101', CURDATE() - INTERVAL 400 DAY, 'active',   'walking_aid', 'high',   'Ít muối, cháo mềm buổi tối', 'Sa sút trí tuệ nhẹ',      'BS. Phạm Hùng', 'Bệnh viện Chợ Rẫy',     1),
-  (2, 'RS-0002', 'Trần Thị Bình',   '1938-07-25', 'female', 'A102', CURDATE() - INTERVAL 250 DAY, 'active',   'wheelchair',  'medium', 'Tiểu đường: hạn chế đường', 'Tỉnh táo',                'BS. Lê Mai',    'Bệnh viện Nhân dân 115', 1),
-  (3, 'RS-0003', 'Trần Văn Cường',  '1936-01-08', 'male',   'A103', CURDATE() - INTERVAL 250 DAY, 'hospital', 'bedridden',   'high',   'Ăn qua ống thông',           'Lú lẫn từng lúc',         'BS. Lê Mai',    'Bệnh viện Nhân dân 115', 1),
-  (4, 'RS-0004', 'Lê Thị Dung',     '1945-11-30', 'female', 'B201', CURDATE() - INTERVAL 120 DAY, 'active',   'independent', 'low',    NULL,                         'Tỉnh táo',                'BS. Phạm Hùng', 'Bệnh viện Chợ Rẫy',     2),
-  (5, 'RS-0005', 'Hoàng Văn Em',    '1942-05-17', 'male',   'B202', CURDATE() - INTERVAL 90 DAY,  'active',   'walking_aid', 'medium', 'Không ăn hải sản',           'Tỉnh táo',                'BS. Phạm Hùng', 'Bệnh viện Chợ Rẫy',     2),
-  (6, 'RS-0006', 'Phan Thị Giang',  '1939-09-02', 'female', 'B203', CURDATE() - INTERVAL 60 DAY,  'active',   'independent', 'low',    'Ăn chay',                    'Suy giảm trí nhớ nhẹ',    'BS. Lê Mai',    'Bệnh viện Nhân dân 115', 2),
-  (7, 'RS-0007', 'Đặng Văn Hải',    '1935-12-21', 'male',   'C301', CURDATE() - INTERVAL 30 DAY,  'active',   'wheelchair',  'high',   'Cháo xay',                   'Sa sút trí tuệ trung bình','BS. Phạm Hùng', 'Bệnh viện Chợ Rẫy',     3),
-  (8, 'RS-0008', 'Bùi Thị Kim',     '1944-04-04', 'female', NULL,   CURDATE() - INTERVAL 500 DAY, 'discharged','independent','low',    NULL,                         'Tỉnh táo',                'BS. Lê Mai',    'Bệnh viện Nhân dân 115', 1);
+  (1, 'RS-0001', 'Nguyễn Văn An',   '1940-03-12', 'male',   CURDATE() - INTERVAL 400 DAY, 'active',   'walking_aid', 'high',   'Ít muối, cháo mềm buổi tối', 'Sa sút trí tuệ nhẹ',      'BS. Phạm Hùng', 'Bệnh viện Chợ Rẫy',     1),
+  (2, 'RS-0002', 'Trần Thị Bình',   '1938-07-25', 'female', CURDATE() - INTERVAL 250 DAY, 'active',   'wheelchair',  'medium', 'Tiểu đường: hạn chế đường', 'Tỉnh táo',                'BS. Lê Mai',    'Bệnh viện Nhân dân 115', 1),
+  (3, 'RS-0003', 'Trần Văn Cường',  '1936-01-08', 'male',   CURDATE() - INTERVAL 250 DAY, 'hospital', 'bedridden',   'high',   'Ăn qua ống thông',           'Lú lẫn từng lúc',         'BS. Lê Mai',    'Bệnh viện Nhân dân 115', 1),
+  (4, 'RS-0004', 'Lê Thị Dung',     '1945-11-30', 'female', CURDATE() - INTERVAL 120 DAY, 'active',   'independent', 'low',    NULL,                         'Tỉnh táo',                'BS. Phạm Hùng', 'Bệnh viện Chợ Rẫy',     2),
+  (5, 'RS-0005', 'Hoàng Văn Em',    '1942-05-17', 'male',   CURDATE() - INTERVAL 90 DAY,  'active',   'walking_aid', 'medium', 'Không ăn hải sản',           'Tỉnh táo',                'BS. Phạm Hùng', 'Bệnh viện Chợ Rẫy',     2),
+  (6, 'RS-0006', 'Phan Thị Giang',  '1939-09-02', 'female', CURDATE() - INTERVAL 60 DAY,  'active',   'independent', 'low',    'Ăn chay',                    'Suy giảm trí nhớ nhẹ',    'BS. Lê Mai',    'Bệnh viện Nhân dân 115', 2),
+  (7, 'RS-0007', 'Đặng Văn Hải',    '1935-12-21', 'male',   CURDATE() - INTERVAL 30 DAY,  'active',   'wheelchair',  'high',   'Cháo xay',                   'Sa sút trí tuệ trung bình','BS. Phạm Hùng', 'Bệnh viện Chợ Rẫy',     3),
+  (8, 'RS-0008', 'Bùi Thị Kim',     '1944-04-04', 'female', CURDATE() - INTERVAL 500 DAY, 'discharged','independent','low',    NULL,                         'Tỉnh táo',                'BS. Lê Mai',    'Bệnh viện Nhân dân 115', 1);
+
+-- Rooms and beds: the 13 rooms and 40 beds of the asset inventory (BC phòng SAO MAI NỘI BÀI).
+-- A201, A202 and D301 have no beds yet; D201's 3 beds are not assembled (out of service).
+INSERT INTO settings (setting_key, value) VALUES ('max_rooms', '21'), ('licensed_capacity', '75'), ('bed_holds_enabled', '0');
+
+INSERT INTO rooms (id, code, name, room_type, floor, zone, note) VALUES
+  (1, 'A01', 'Phòng VIP A01', 'vip', 1, 'A', NULL),
+  (2, 'A101', NULL, 'standard', 1, 'A', NULL),
+  (3, 'A103', NULL, 'standard', 1, 'A', NULL),
+  (4, 'A104', NULL, 'standard', 1, 'A', NULL),
+  (5, 'A201', NULL, 'standard', 2, 'A', 'Chưa xác định công năng (hiện có bàn làm việc, chưa có giường)'),
+  (6, 'A202', NULL, 'standard', 2, 'A', 'Chưa xác định công năng (chưa có giường)'),
+  (7, 'A203', NULL, 'standard', 2, 'A', NULL),
+  (8, 'A204', NULL, 'standard', 2, 'A', NULL),
+  (9, 'C01', 'Phòng VIP C01', 'vip', 1, 'C', NULL),
+  (10, 'C201', NULL, 'standard', 2, 'C', NULL),
+  (11, 'D201', NULL, 'standard', 2, 'D', '03 bộ giường tủ chưa lắp đặt'),
+  (12, 'D301', NULL, 'standard', 3, 'D', 'Chưa xác định công năng (hiện có bàn làm việc, chưa có giường)'),
+  (13, 'CSĐB', 'Phòng chăm sóc đặc biệt', 'special_care', NULL, NULL, 'Chưa rõ tầng và khu: cập nhật khi có thông tin');
+
+INSERT INTO beds (id, room_id, position, code, status, note) VALUES
+  (1, 1, 1, 'A01-1', 'in_service', NULL),
+  (2, 1, 2, 'A01-2', 'in_service', NULL),
+  (3, 2, 1, 'A101-1', 'in_service', NULL),
+  (4, 2, 2, 'A101-2', 'in_service', NULL),
+  (5, 2, 3, 'A101-3', 'in_service', NULL),
+  (6, 2, 4, 'A101-4', 'in_service', NULL),
+  (7, 2, 5, 'A101-5', 'in_service', NULL),
+  (8, 2, 6, 'A101-6', 'in_service', NULL),
+  (9, 3, 1, 'A103-1', 'in_service', NULL),
+  (10, 3, 2, 'A103-2', 'in_service', NULL),
+  (11, 3, 3, 'A103-3', 'in_service', NULL),
+  (12, 3, 4, 'A103-4', 'in_service', NULL),
+  (13, 3, 5, 'A103-5', 'in_service', NULL),
+  (14, 4, 1, 'A104-1', 'in_service', NULL),
+  (15, 4, 2, 'A104-2', 'in_service', NULL),
+  (16, 4, 3, 'A104-3', 'in_service', NULL),
+  (17, 4, 4, 'A104-4', 'in_service', NULL),
+  (18, 4, 5, 'A104-5', 'in_service', NULL),
+  (19, 7, 1, 'A203-1', 'in_service', NULL),
+  (20, 7, 2, 'A203-2', 'in_service', NULL),
+  (21, 7, 3, 'A203-3', 'in_service', NULL),
+  (22, 7, 4, 'A203-4', 'in_service', NULL),
+  (23, 7, 5, 'A203-5', 'in_service', NULL),
+  (24, 7, 6, 'A203-6', 'in_service', NULL),
+  (25, 8, 1, 'A204-1', 'in_service', NULL),
+  (26, 8, 2, 'A204-2', 'in_service', NULL),
+  (27, 9, 1, 'C01-1', 'in_service', NULL),
+  (28, 10, 1, 'C201-1', 'in_service', NULL),
+  (29, 10, 2, 'C201-2', 'in_service', NULL),
+  (30, 10, 3, 'C201-3', 'in_service', NULL),
+  (31, 10, 4, 'C201-4', 'in_service', NULL),
+  (32, 10, 5, 'C201-5', 'in_service', NULL),
+  (33, 10, 6, 'C201-6', 'in_service', NULL),
+  (34, 10, 7, 'C201-7', 'in_service', NULL),
+  (35, 10, 8, 'C201-8', 'in_service', NULL),
+  (36, 11, 1, 'D201-1', 'out_of_service', 'Chưa lắp đặt'),
+  (37, 11, 2, 'D201-2', 'out_of_service', 'Chưa lắp đặt'),
+  (38, 11, 3, 'D201-3', 'out_of_service', 'Chưa lắp đặt'),
+  (39, 13, 1, 'CSĐB-1', 'in_service', NULL),
+  (40, 13, 2, 'CSĐB-2', 'in_service', NULL);
+
+-- Current beds. Cụ Cường is in hospital but keeps his bed; Cụ Kim was discharged, so her
+-- placement has ended and A01-1 is free again. A101 is all men, A104 all women.
+INSERT INTO bed_assignments (resident_id, bed_id, start_at, end_at, end_reason, created_by, ended_by) VALUES
+  (1, 3,  CURDATE() - INTERVAL 370 DAY, NULL, NULL, 9, NULL),
+  (2, 14, CURDATE() - INTERVAL 250 DAY, NULL, NULL, 9, NULL),
+  (3, 9,  CURDATE() - INTERVAL 250 DAY, NULL, NULL, 9, NULL),
+  (4, 15, CURDATE() - INTERVAL 120 DAY, NULL, NULL, 9, NULL),
+  (5, 4,  CURDATE() - INTERVAL 90 DAY,  NULL, NULL, 9, NULL),
+  (6, 19, CURDATE() - INTERVAL 60 DAY,  NULL, NULL, 9, NULL),
+  (7, 39, CURDATE() - INTERVAL 30 DAY,  NULL, NULL, 2, NULL),
+  (8, 1,  CURDATE() - INTERVAL 500 DAY, CURDATE() - INTERVAL 380 DAY, 'discharged', 9, 9),
+  (1, 5,  CURDATE() - INTERVAL 400 DAY, CURDATE() - INTERVAL 370 DAY, 'moved', 9, 9);
 
 -- photo_consent: may this relative see photo updates? (Also needs access_level = 'full'.)
 -- Minh sees photos of Cụ Bình (2) but not of Cụ Cường (3): no photo consent recorded for him.

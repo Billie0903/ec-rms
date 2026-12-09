@@ -42,7 +42,7 @@ The relative `tuan.pham@ecrms.test` is not activated yet. Open `http://localhost
 
 `admin2@ecrms.test` is a placeholder second Admin with no password: the Owner can change its email on the **Accounts** page and send it an activation link. Who may do what is set in one place: `server/src/config/permissions.js`.
 
-**Upgrading an existing database without losing data:** run `database/migrations/001-roles-and-owner.sql` once (phpMyAdmin → Import). It turns Operator accounts into Nurse, marks the oldest Admin as Owner and adds the placeholder second Admin. If the Owner password is ever lost, run `npm run reset-owner-password` in `server/` on the machine that hosts the app.
+**Upgrading an existing database without losing data:** run `database/migrations/001-roles-and-owner.sql` once (phpMyAdmin → Import). It turns Operator accounts into Nurse, marks the oldest Admin as Owner and adds the placeholder second Admin. Then run `database/migrations/002-rooms-and-beds.sql` once: it adds rooms and beds, loads the 13 rooms from the asset inventory, moves each resident's old room text onto a bed where that room exists, and lists anyone still needing a bed. If the Owner password is ever lost, run `npm run reset-owner-password` in `server/` on the machine that hosts the app.
 
 **Older upgrades:** the photo feature added the `photo_updates` table, `residents.photo_file` and `resident_relatives.photo_consent`. Import `schema.sql` and `seed.sql` again (this resets the demo data).
 
