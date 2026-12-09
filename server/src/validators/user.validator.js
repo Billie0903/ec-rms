@@ -31,6 +31,7 @@ export const listUsersQuery = z.object({
 const linkFields = {
   relationship: z.string().trim().min(2, 'Relationship must be at least 2 characters.').max(50),
   accessLevel: z.enum(['full', 'basic']).default('basic'),
+  photoConsent: z.boolean().default(false),
   isEmergencyContact: z.boolean().default(false),
   isLegalGuardian: z.boolean().default(false),
   consentNote: optionalText(255),
@@ -49,6 +50,7 @@ export const createLinkSchema = z.object({
 export const updateLinkSchema = z.object({
   relationship: linkFields.relationship.optional(),
   accessLevel: z.enum(['full', 'basic']).optional(),
+  photoConsent: z.boolean().optional(),
   isEmergencyContact: z.boolean().optional(),
   isLegalGuardian: z.boolean().optional(),
   active: z.boolean().optional(),

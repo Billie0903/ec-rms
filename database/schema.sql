@@ -7,7 +7,7 @@ USE ec_rms;
 SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS audit_logs, deletion_requests, weekly_summaries, schedules, care_notes,
+DROP TABLE IF EXISTS photo_updates, audit_logs, deletion_requests, weekly_summaries, schedules, care_notes,
   vital_signs, medications, health_conditions, allergies, resident_relatives, residents,
   account_invites, users;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -52,7 +52,7 @@ CREATE TABLE residents (
   full_name           VARCHAR(100) NOT NULL,
   date_of_birth       DATE NOT NULL,
   gender              ENUM('male','female','other') NOT NULL,
-  photo_url           VARCHAR(500) NULL,
+  photo_file          VARCHAR(100) NULL COMMENT 'File name in UPLOAD_DIR (not public); served by GET /api/files/residents/:id/photo',
   room                VARCHAR(20)  NULL,
   admission_date      DATE NOT NULL,
   status              ENUM('active','hospital','discharged','deceased','archived') NOT NULL DEFAULT 'active',
@@ -79,6 +79,7 @@ CREATE TABLE resident_relatives (
   relative_user_id      INT UNSIGNED NOT NULL,
   relationship          VARCHAR(50) NOT NULL,
   access_level          ENUM('full','basic') NOT NULL DEFAULT 'basic',
+  photo_consent         BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'May see photo updates (needs access_level = full too)',
   is_emergency_contact  BOOLEAN NOT NULL DEFAULT FALSE,
   is_legal_guardian     BOOLEAN NOT NULL DEFAULT FALSE,
   consent_recorded_at   DATETIME NOT NULL,
@@ -196,6 +197,22 @@ CREATE TABLE weekly_summaries (
   UNIQUE KEY uq_summary_week (resident_id, week_start),
   CONSTRAINT fk_summaries_resident  FOREIGN KEY (resident_id)  REFERENCES residents(id) ON DELETE RESTRICT,
   CONSTRAINT fk_summaries_publisher FOREIGN KEY (published_by) REFERENCES users(id)     ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Photo updates staff post for the family (about weekly). Files live in UPLOAD_DIR,
+-- outside any public folder, and are served only through an authenticated endpoint.
+CREATE TABLE photo_updates (
+  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  resident_id  INT UNSIGNED NOT NULL,
+  file_name    VARCHAR(100) NOT NULL COMMENT 'Resized JPEG in UPLOAD_DIR',
+  caption      VARCHAR(500) NULL,
+  posted_by    INT UNSIGNED NULL,
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_photo_file (file_name),
+  KEY idx_photos_resident_time (resident_id, created_at),
+  CONSTRAINT fk_photos_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_photos_poster   FOREIGN KEY (posted_by)   REFERENCES users(id)     ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------------

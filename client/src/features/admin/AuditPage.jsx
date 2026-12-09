@@ -9,7 +9,7 @@ import { ROLE_LABELS, errorMessage } from '../../utils/messages.js';
 const ACTIONS = {
   'auth.': 'Đăng nhập / kích hoạt', 'resident.': 'Hồ sơ người cao tuổi', 'relative.': 'Liên kết người thân', 'user.': 'Tài khoản',
   'medication.': 'Thuốc', 'vitals.': 'Chỉ số sức khỏe', 'care_note.': 'Ghi chú chăm sóc', 'schedule.': 'Lịch',
-  'allergy.': 'Dị ứng', 'condition.': 'Bệnh lý',
+  'allergy.': 'Dị ứng', 'condition.': 'Bệnh lý', 'photo_update.': 'Ảnh gửi gia đình',
 };
 
 const ACTION_LABELS = {
@@ -19,9 +19,11 @@ const ACTION_LABELS = {
   'user.create': 'Tạo tài khoản', 'user.update': 'Sửa tài khoản', 'user.promote_admin': 'Cấp quyền Quản trị', 'user.role_change': 'Đổi vai trò',
   'user.disable': 'Khóa tài khoản', 'user.enable': 'Mở khóa tài khoản', 'user.resend_invite': 'Gửi lại link kích hoạt',
   'relative.link': 'Liên kết người thân', 'relative.unlink': 'Hủy liên kết', 'relative.relink': 'Liên kết lại', 'relative.update': 'Đổi quyền xem',
+  'resident.photo_add': 'Thêm ảnh đại diện', 'resident.photo_replace': 'Đổi ảnh đại diện', 'resident.photo_remove': 'Xóa ảnh đại diện',
+  'photo_update.create': 'Đăng ảnh', 'photo_update.update': 'Sửa chú thích ảnh', 'photo_update.delete': 'Xóa ảnh',
 };
 const label = (a) => ACTION_LABELS[a] || a;
-const ENTITY = { user: 'Tài khoản', resident: 'Hồ sơ', deletion_request: 'Yêu cầu lưu trữ', resident_relative: 'Liên kết' };
+const ENTITY = { user: 'Tài khoản', resident: 'Hồ sơ', deletion_request: 'Yêu cầu lưu trữ', resident_relative: 'Liên kết', photo_update: 'Ảnh' };
 
 export default function AuditPage() {
   const [filters, setFilters] = useState({ action: '', from: '', to: '', page: 1 });

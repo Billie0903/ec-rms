@@ -33,6 +33,7 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
       </div>
       <p className="muted small">
         <strong>Đầy đủ:</strong> xem lịch, tóm tắt, sức khỏe, thuốc và ghi chú được chia sẻ. <strong>Cơ bản:</strong> chỉ xem lịch và tóm tắt tuần.
+        {' '}<strong>Xem ảnh:</strong> ảnh sinh hoạt chỉ hiện với người có quyền đầy đủ và đã được đồng ý xem ảnh.
       </p>
 
       {loading && !data ? <Loading /> : error ? <ErrorState message={errorMessage(error)} onRetry={reload} /> : data.length === 0 ? (
@@ -45,6 +46,7 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
               <div>
                 <strong>{l.fullName}</strong> · {l.relationship}{' '}
                 <Badge value={l.accessLevel === 'full' ? 'approved' : 'cancelled'} label={`Quyền ${ACCESS_LEVEL[l.accessLevel].toLowerCase()}`} />
+                {l.photoConsent && <span className={`pill ${l.accessLevel === 'full' ? 'pill-green' : 'pill-gray'}`} title={l.accessLevel === 'full' ? undefined : 'Cần quyền đầy đủ để xem ảnh'}>Đồng ý xem ảnh</span>}
                 {l.isLegalGuardian && <span className="pill pill-amber">Người giám hộ</span>}
                 {l.isEmergencyContact && <span className="pill pill-red">Liên hệ khẩn cấp</span>}
                 {!l.active && <span className="pill pill-gray">Đã hủy liên kết</span>}
@@ -59,6 +61,9 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
                     <>
                       <button className="btn btn-link" onClick={() => change(l, { accessLevel: l.accessLevel === 'full' ? 'basic' : 'full' }, 'Đã đổi quyền xem.')}>
                         Đổi sang {l.accessLevel === 'full' ? 'cơ bản' : 'đầy đủ'}
+                      </button>
+                      <button className="btn btn-link" onClick={() => change(l, { photoConsent: !l.photoConsent }, l.photoConsent ? 'Đã tắt quyền xem ảnh.' : 'Đã bật quyền xem ảnh.')}>
+                        {l.photoConsent ? 'Tắt xem ảnh' : 'Cho xem ảnh'}
                       </button>
                       <button className="btn btn-link danger" onClick={() => window.confirm(`Hủy liên kết ${l.fullName}? Người này sẽ không xem được thông tin của ${residentName} nữa.`) && change(l, { active: false }, 'Đã hủy liên kết.')}>
                         Hủy liên kết
@@ -88,7 +93,7 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
 
 const BLANK = {
   mode: 'new', relativeUserId: '', fullName: '', email: '', phone: '',
-  relationship: '', accessLevel: 'basic', isEmergencyContact: false, isLegalGuardian: false, consentNote: '', consentConfirmed: false,
+  relationship: '', accessLevel: 'basic', photoConsent: false, isEmergencyContact: false, isLegalGuardian: false, consentNote: '', consentConfirmed: false,
 };
 
 function AddRelativeModal({ open, residentId, residentName, linkedIds, onClose, onDone }) {
@@ -108,7 +113,7 @@ function AddRelativeModal({ open, residentId, residentName, linkedIds, onClose, 
     setErrors(found); setFormError('');
     if (Object.keys(found).length) return;
     const body = {
-      relationship: form.relationship, accessLevel: form.accessLevel, isEmergencyContact: form.isEmergencyContact,
+      relationship: form.relationship, accessLevel: form.accessLevel, photoConsent: form.photoConsent, isEmergencyContact: form.isEmergencyContact,
       isLegalGuardian: form.isLegalGuardian, consentNote: form.consentNote, consentConfirmed: form.consentConfirmed,
       ...(form.mode === 'existing'
         ? { relativeUserId: Number(form.relativeUserId) }
@@ -145,6 +150,7 @@ function AddRelativeModal({ open, residentId, residentName, linkedIds, onClose, 
           <FormField label="Quan hệ" required placeholder="VD: Con gái" {...field('relationship')} />
           <FormField as="select" label="Quyền xem" options={options(ACCESS_LEVEL)} {...field('accessLevel')} />
         </div>
+        <label className="checkbox"><input type="checkbox" checked={form.photoConsent} onChange={set('photoConsent')} /> Đồng ý cho người này xem ảnh sinh hoạt (cần quyền đầy đủ)</label>
         <label className="checkbox"><input type="checkbox" checked={form.isLegalGuardian} onChange={set('isLegalGuardian')} /> Người giám hộ hợp pháp</label>
         <label className="checkbox"><input type="checkbox" checked={form.isEmergencyContact} onChange={set('isEmergencyContact')} /> Liên hệ khi khẩn cấp</label>
         <FormField label="Ghi chú về sự đồng ý" placeholder="VD: Mẫu đồng ý ký ngày 26/11/2026" {...field('consentNote')} />

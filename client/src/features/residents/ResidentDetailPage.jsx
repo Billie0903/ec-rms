@@ -15,6 +15,8 @@ import VitalsTab from './VitalsTab.jsx';
 import CareNotesTab from './CareNotesTab.jsx';
 import ScheduleTab from './ScheduleTab.jsx';
 import RelativesTab from './RelativesTab.jsx';
+import PhotosTab from './PhotosTab.jsx';
+import ProfilePhoto from './ProfilePhoto.jsx';
 
 const TABS = [
   { key: 'profile', label: 'Hồ sơ' },
@@ -23,6 +25,7 @@ const TABS = [
   { key: 'vitals', label: 'Chỉ số sức khỏe' },
   { key: 'notes', label: 'Ghi chú chăm sóc' },
   { key: 'schedule', label: 'Lịch' },
+  { key: 'photos', label: 'Ảnh gửi gia đình' },
   { key: 'relatives', label: 'Người thân' },
 ];
 
@@ -61,12 +64,15 @@ export default function ResidentDetailPage() {
       <Link to="/residents" className="back-link">‹ Danh sách</Link>
 
       <div className="page-header">
-        <div>
-          <h1>{r.fullName}</h1>
-          <p className="muted">
-            {r.residentCode} · {r.age} tuổi · {GENDER[r.gender]} · Phòng {r.room || '—'}{' '}
-            <Badge value={r.status} label={STATUS[r.status]} />
-          </p>
+        <div className="resident-heading">
+          <ProfilePhoto resident={r} readOnly={archived} onChange={(updated) => setData({ ...r, ...updated })} />
+          <div>
+            <h1>{r.fullName}</h1>
+            <p className="muted">
+              {r.residentCode} · {r.age} tuổi · {GENDER[r.gender]} · Phòng {r.room || '—'}{' '}
+              <Badge value={r.status} label={STATUS[r.status]} />
+            </p>
+          </div>
         </div>
         <div className="header-actions">
           {!archived && <Link to={`/residents/${id}/edit`} className="btn btn-secondary">Sửa hồ sơ</Link>}
@@ -103,6 +109,7 @@ export default function ResidentDetailPage() {
         {tab === 'vitals' && <VitalsTab residentId={id} readOnly={archived} />}
         {tab === 'notes' && <CareNotesTab residentId={id} readOnly={archived} />}
         {tab === 'schedule' && <ScheduleTab residentId={id} readOnly={archived} />}
+        {tab === 'photos' && <PhotosTab residentId={id} readOnly={archived} />}
         {tab === 'relatives' && <RelativesTab residentId={id} residentName={r.fullName} readOnly={archived} />}
       </div>
 

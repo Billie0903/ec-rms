@@ -8,6 +8,7 @@ import { Pagination } from '../../components/Pagination.jsx';
 import { EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx';
 import { FALL_RISK, ROOM_SORT_LABELS, STATUS, formatDate, options } from '../../utils/labels.js';
 import { errorMessage } from '../../utils/messages.js';
+import { Avatar } from '../../components/Avatar.jsx';
 
 const DEFAULTS = { q: '', status: '', fallRisk: '', sort: 'name', order: 'asc', page: '1' };
 
@@ -84,7 +85,7 @@ export default function ResidentsPage() {
                   onClick={() => navigate(`/residents/${r.id}`)}
                   onKeyDown={(e) => e.key === 'Enter' && navigate(`/residents/${r.id}`)}>
                   <td data-label="Mã">{r.residentCode}</td>
-                  <td data-label="Họ tên"><strong>{r.fullName}</strong></td>
+                  <td data-label="Họ tên"><span className="name-cell"><Avatar name={r.fullName} src={r.photoUrl} size="sm" /><strong>{r.fullName}</strong></span></td>
                   <td data-label="Tuổi">{r.age}</td>
                   <td data-label="Phòng">{r.room || '—'}</td>
                   <td data-label="Ngày nhập viện">{formatDate(r.admissionDate)}</td>

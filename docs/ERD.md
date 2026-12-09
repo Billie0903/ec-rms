@@ -2,7 +2,7 @@
 
 MySQL 8, InnoDB, `utf8mb4`. The runnable schema is [`database/schema.sql`](../database/schema.sql).
 
-**Main entities:** `users`, `residents`, `resident_relatives`, plus the resident's records: `allergies`, `health_conditions`, `medications`, `vital_signs`, `care_notes`, `schedules`, `weekly_summaries`.
+**Main entities:** `users`, `residents`, `resident_relatives`, plus the resident's records: `allergies`, `health_conditions`, `medications`, `vital_signs`, `care_notes`, `schedules`, `weekly_summaries`, `photo_updates`.
 **Workflow and technical tables:** `deletion_requests`, `account_invites`, `audit_logs`.
 
 ```mermaid
@@ -19,6 +19,8 @@ erDiagram
     residents ||--o{ schedules : "scheduled"
     residents ||--o{ weekly_summaries : "summarised"
     residents ||--o{ deletion_requests : "archive requested"
+    residents ||--o{ photo_updates : "photographed"
+    users ||--o{ photo_updates : posts
 
     users ||--o{ deletion_requests : "requests / reviews"
     users ||--o{ care_notes : writes
@@ -52,7 +54,7 @@ erDiagram
         varchar full_name
         date date_of_birth
         enum gender
-        varchar photo_url
+        varchar photo_file
         varchar room
         date admission_date
         enum status "active | hospital | discharged | deceased | archived"
@@ -73,6 +75,7 @@ erDiagram
         int relative_user_id FK
         varchar relationship
         enum access_level "full | basic"
+        boolean photo_consent
         bool is_emergency_contact
         bool is_legal_guardian
         datetime consent_recorded_at
@@ -150,6 +153,15 @@ erDiagram
         datetime published_at
         int published_by FK
     }
+    photo_updates {
+        int id PK
+        int resident_id FK
+        varchar file_name UK
+        varchar caption
+        int posted_by FK
+        datetime created_at
+        datetime updated_at
+    }
     deletion_requests {
         int id PK
         int resident_id FK
@@ -183,4 +195,5 @@ erDiagram
 - **Approvals.** `deletion_requests` keeps every request, including rejected ones. A rule in the service layer allows at most one `pending` request per resident and stops the requester from reviewing their own request.
 - **Invites.** Only a SHA-256 hash of the activation token is stored, so a leaked database can't be used to activate accounts.
 - **Audit log** is insert-only from the app. `before_data`/`after_data` store changed fields for record edits. Log text never contains health details.
+- **Photos.** Image files are not stored in the database and not in a public folder. They live in `UPLOAD_DIR` (default `server/uploads/`, ignored by Git); the database keeps only the generated file name (`residents.photo_file`, `photo_updates.file_name`). Every image is resized and re-encoded as JPEG on upload, which also removes EXIF data such as GPS location. Images are only served by `GET /api/files/...`, which checks the login: staff see all; a relative sees a profile photo only with an active link, and photo updates only with `access_level = 'full'` **and** `photo_consent = 1` on their link.
 - **Medication times** are a small JSON array because they're always read and written together with the medication. A per-dose `medication_logs` table is a stretch goal.

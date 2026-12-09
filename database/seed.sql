@@ -15,11 +15,18 @@
 USE ec_rms;
 SET NAMES utf8mb4;
 
-SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE audit_logs; TRUNCATE deletion_requests; TRUNCATE weekly_summaries; TRUNCATE schedules;
-TRUNCATE care_notes; TRUNCATE vital_signs; TRUNCATE medications; TRUNCATE health_conditions;
-TRUNCATE allergies; TRUNCATE resident_relatives; TRUNCATE residents; TRUNCATE account_invites; TRUNCATE users;
-SET FOREIGN_KEY_CHECKS = 1;
+-- Clear old demo data, children first, so this works with foreign key checks ON
+-- (phpMyAdmin's default). DELETE instead of TRUNCATE: TRUNCATE is refused on a
+-- table that other tables reference, even when it is empty.
+DELETE FROM photo_updates; DELETE FROM audit_logs; DELETE FROM deletion_requests; DELETE FROM weekly_summaries;
+DELETE FROM schedules; DELETE FROM care_notes; DELETE FROM vital_signs; DELETE FROM medications;
+DELETE FROM health_conditions; DELETE FROM allergies; DELETE FROM resident_relatives; DELETE FROM residents;
+DELETE FROM account_invites; DELETE FROM users;
+ALTER TABLE photo_updates AUTO_INCREMENT = 1; ALTER TABLE audit_logs AUTO_INCREMENT = 1; ALTER TABLE deletion_requests AUTO_INCREMENT = 1;
+ALTER TABLE weekly_summaries AUTO_INCREMENT = 1; ALTER TABLE schedules AUTO_INCREMENT = 1; ALTER TABLE care_notes AUTO_INCREMENT = 1;
+ALTER TABLE vital_signs AUTO_INCREMENT = 1; ALTER TABLE medications AUTO_INCREMENT = 1; ALTER TABLE health_conditions AUTO_INCREMENT = 1;
+ALTER TABLE allergies AUTO_INCREMENT = 1; ALTER TABLE resident_relatives AUTO_INCREMENT = 1; ALTER TABLE residents AUTO_INCREMENT = 1;
+ALTER TABLE account_invites AUTO_INCREMENT = 1; ALTER TABLE users AUTO_INCREMENT = 1;
 
 SET @pw = '$2b$12$Q1dmVRCeccjF12HuWoDZ/uUan02GU8h7cJWJO9Ncssqa9z8ySGefe';
 
@@ -46,13 +53,15 @@ INSERT INTO residents (id, resident_code, full_name, date_of_birth, gender, room
   (7, 'RS-0007', 'Đặng Văn Hải',    '1935-12-21', 'male',   'C301', CURDATE() - INTERVAL 30 DAY,  'active',   'wheelchair',  'high',   'Cháo xay',                   'Sa sút trí tuệ trung bình','BS. Phạm Hùng', 'Bệnh viện Chợ Rẫy',     3),
   (8, 'RS-0008', 'Bùi Thị Kim',     '1944-04-04', 'female', NULL,   CURDATE() - INTERVAL 500 DAY, 'discharged','independent','low',    NULL,                         'Tỉnh táo',                'BS. Lê Mai',    'Bệnh viện Nhân dân 115', 1);
 
-INSERT INTO resident_relatives (resident_id, relative_user_id, relationship, access_level, is_emergency_contact, is_legal_guardian,
+-- photo_consent: may this relative see photo updates? (Also needs access_level = 'full'.)
+-- Minh sees photos of Cụ Bình (2) but not of Cụ Cường (3): no photo consent recorded for him.
+INSERT INTO resident_relatives (resident_id, relative_user_id, relationship, access_level, photo_consent, is_emergency_contact, is_legal_guardian,
                                 consent_recorded_at, consent_recorded_by, consent_note) VALUES
-  (1, 4, 'Con gái', 'full',  TRUE,  TRUE,  NOW() - INTERVAL 400 DAY, 1, 'Mẫu đồng ý ký khi nhập viện'),
-  (2, 5, 'Con trai','full',  TRUE,  FALSE, NOW() - INTERVAL 250 DAY, 1, 'Cụ Bình tự ký đồng ý'),
-  (3, 5, 'Con trai','full',  TRUE,  TRUE,  NOW() - INTERVAL 250 DAY, 1, 'Người giám hộ theo quyết định của tòa'),
-  (4, 6, 'Cháu gái','basic', FALSE, FALSE, NOW() - INTERVAL 120 DAY, 1, 'Cụ Dung đồng ý cho xem lịch và tóm tắt'),
-  (5, 7, 'Con trai','full',  TRUE,  FALSE, NOW() - INTERVAL 1 DAY,   1, 'Cụ Em tự ký đồng ý');
+  (1, 4, 'Con gái', 'full',  TRUE,  TRUE,  TRUE,  NOW() - INTERVAL 400 DAY, 1, 'Mẫu đồng ý ký khi nhập viện, có đồng ý chụp ảnh'),
+  (2, 5, 'Con trai','full',  TRUE,  TRUE,  FALSE, NOW() - INTERVAL 250 DAY, 1, 'Cụ Bình tự ký đồng ý, có đồng ý chụp ảnh'),
+  (3, 5, 'Con trai','full',  FALSE, TRUE,  TRUE,  NOW() - INTERVAL 250 DAY, 1, 'Người giám hộ theo quyết định của tòa'),
+  (4, 6, 'Cháu gái','basic', FALSE, FALSE, FALSE, NOW() - INTERVAL 120 DAY, 1, 'Cụ Dung đồng ý cho xem lịch và tóm tắt'),
+  (5, 7, 'Con trai','full',  FALSE, TRUE,  FALSE, NOW() - INTERVAL 1 DAY,   1, 'Cụ Em tự ký đồng ý');
 
 INSERT INTO allergies (resident_id, allergen, type, reaction, severity) VALUES
   (1, 'Penicillin', 'drug',  'Nổi mề đay, khó thở', 'severe'),
@@ -113,6 +122,15 @@ INSERT INTO weekly_summaries (resident_id, week_start, content, source, publishe
   (4, CURDATE() - INTERVAL WEEKDAY(CURDATE()) DAY - INTERVAL 7 DAY,
       'Cụ Dung khỏe, vui vẻ và tích cực tham gia hoạt động làm hoa giấy.',
       'staff', NOW() - INTERVAL 2 DAY, 2);
+
+-- Photo updates. The image files are in database/sample-photos/; copy them into the
+-- upload folder with: cd server && npm run seed:photos
+INSERT INTO photo_updates (resident_id, file_name, caption, posted_by, created_at) VALUES
+  (1, 'sample-garden.jpg',  'Cụ An đi dạo trong vườn buổi sáng, trời mát nên cụ đi được hai vòng.', 2, NOW() - INTERVAL 15 DAY),
+  (1, 'sample-tea.jpg',     'Giờ uống trà chiều cùng các cụ phòng A. Cụ kể chuyện ngày xưa rất vui.', 2, NOW() - INTERVAL 8 DAY),
+  (1, 'sample-exercise.jpg','Buổi tập thể dục nhẹ sáng thứ Hai. Cụ tập đủ 20 phút.', 2, NOW() - INTERVAL 1 DAY),
+  (2, 'sample-music.jpg',   'Cụ Bình hát một bài trong buổi sinh hoạt karaoke chiều nay.', 3, NOW() - INTERVAL 2 DAY),
+  (3, 'sample-flowers.jpg', 'Hoa gia đình gửi đã được cắm trong phòng cụ Cường.', 3, NOW() - INTERVAL 20 DAY);
 
 INSERT INTO deletion_requests (resident_id, requested_by, reason, status, created_at) VALUES
   (8, 2, 'Cụ Kim đã xuất viện về ở với gia đình hơn 1 năm, đề nghị lưu trữ hồ sơ.', 'pending', NOW() - INTERVAL 1 DAY);
