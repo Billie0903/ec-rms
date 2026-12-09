@@ -268,3 +268,16 @@ textarea.input { resize: vertical; min-height: 80px; }
   .resident-heading { align-items: flex-start; }
   .avatar-xl { width: 64px; height: 64px; font-size: 1.2rem; }
 }
+
+/* ---- Family view: photo timeline ---- */
+.photo-timeline { list-style: none; margin: 0; padding: 0; }
+.photo-timeline li { position: relative; border-left: 3px solid var(--primary-soft); padding: 0 0 1.5rem 1.25rem; margin-left: 0.4rem; }
+.photo-timeline li::before { content: ''; position: absolute; left: -9px; top: 0.3rem; width: 15px; height: 15px; border-radius: 50%; background: var(--primary); }
+.photo-timeline li:last-child { padding-bottom: 0; }
+.photo-timeline-date { display: block; font-weight: 600; color: var(--primary); margin-bottom: 0.5rem; }
+.photo-timeline-image { display: block; padding: 0; border: none; background: none; cursor: zoom-in; width: 100%; max-width: 560px; }
+.photo-timeline-image img { display: block; width: 100%; border-radius: var(--radius); aspect-ratio: 4 / 3; object-fit: cover; }
+.photo-timeline p { margin: 0.5rem 0 0; white-space: pre-wrap; line-height: 1.6; }
+.photo-viewer { margin: 0; }
+.photo-viewer img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 8px; }
+.photo-viewer figcaption { margin-top: 0.75rem; line-height: 1.6; }
