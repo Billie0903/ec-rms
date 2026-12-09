@@ -41,7 +41,7 @@ export async function update(id, data, actor, ip) {
   });
 }
 
-/** Operator: ask an Admin to archive. At most one pending request per resident. */
+/** Office or clinical staff: ask an Admin to archive. At most one pending request per resident. */
 export async function requestArchive(id, reason, actor, ip) {
   return withTransaction(async (conn) => {
     const resident = await residentModel.findById(id, conn);

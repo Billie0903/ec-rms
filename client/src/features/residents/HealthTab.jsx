@@ -10,7 +10,7 @@ import { validateAllergy, validateCondition } from '../../validation/resident.js
 import { errorMessage } from '../../utils/messages.js';
 
 /** Allergies and health conditions, each with inline add / edit / delete. */
-export default function HealthTab({ residentId, readOnly }) {
+export default function HealthTab({ residentId, readOnly, showConditions = true }) {
   return (
     <div className="stack">
       <RecordSection
@@ -41,7 +41,7 @@ export default function HealthTab({ residentId, readOnly }) {
         )}
       />
 
-      <RecordSection
+      {showConditions && <RecordSection
         title="Bệnh lý"
         emptyText="Chưa ghi nhận bệnh lý nào."
         readOnly={readOnly}
@@ -65,7 +65,7 @@ export default function HealthTab({ residentId, readOnly }) {
             <FormField as="textarea" label="Ghi chú" {...field('notes')} />
           </div>
         )}
-      />
+      />}
     </div>
   );
 }

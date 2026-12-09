@@ -21,13 +21,16 @@ CREATE TABLE users (
   email          VARCHAR(255) NOT NULL,
   phone          VARCHAR(20)  NULL,
   password_hash  VARCHAR(255) NULL COMMENT 'bcrypt; NULL until the invite is activated',
-  role           ENUM('admin','operator','relative') NOT NULL,
+  role           ENUM('admin','office','head_nurse','pharmacist','nurse','relative') NOT NULL,
+  is_owner       BOOLEAN NULL COMMENT '1 = the locked Owner Admin (one only); NULL for everyone else',
   status         ENUM('invited','active','disabled') NOT NULL DEFAULT 'invited',
   last_login_at  DATETIME NULL,
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email),
-  KEY idx_users_role_status (role, status)
+  UNIQUE KEY uq_users_owner (is_owner),
+  KEY idx_users_role_status (role, status),
+  CONSTRAINT chk_users_owner CHECK (is_owner IS NULL OR (is_owner = 1 AND role = 'admin'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE account_invites (

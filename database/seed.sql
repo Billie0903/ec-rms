@@ -1,9 +1,12 @@
 -- EC-RMS sample data (FAKE people only; never put real resident data in a demo).
 -- Run after schema.sql. Every account's password is: Demo@1234
 --
---   admin@ecrms.test       Admin
---   operator1@ecrms.test   Operator
---   operator2@ecrms.test   Operator
+--   admin@ecrms.test       Admin, the locked Owner account
+--   admin2@ecrms.test      Second Admin, placeholder: NOT activated, no password
+--   office@ecrms.test      Office (admissions, relatives; no medical records)
+--   headnurse@ecrms.test   Head nurse
+--   pharmacist@ecrms.test  Pharmacist
+--   nurse@ecrms.test       Nurse
 --   lan.nguyen@ecrms.test  Relative (full access to Nguyễn Văn An)
 --   minh.tran@ecrms.test   Relative (full access to Trần Thị Bình and Trần Văn Cường)
 --   hoa.le@ecrms.test      Relative (basic access to Lê Thị Dung)
@@ -30,14 +33,17 @@ ALTER TABLE account_invites AUTO_INCREMENT = 1; ALTER TABLE users AUTO_INCREMENT
 
 SET @pw = '$2b$12$Q1dmVRCeccjF12HuWoDZ/uUan02GU8h7cJWJO9Ncssqa9z8ySGefe';
 
-INSERT INTO users (id, full_name, email, phone, password_hash, role, status) VALUES
-  (1, 'Quản trị viên',   'admin@ecrms.test',      '0901000001', @pw,  'admin',    'active'),
-  (2, 'Đỗ Thu Hà',       'operator1@ecrms.test',  '0901000002', @pw,  'operator', 'active'),
-  (3, 'Vũ Quốc Khánh',   'operator2@ecrms.test',  '0901000003', @pw,  'operator', 'active'),
-  (4, 'Nguyễn Thị Lan',  'lan.nguyen@ecrms.test', '0912000004', @pw,  'relative', 'active'),
-  (5, 'Trần Đức Minh',   'minh.tran@ecrms.test',  '0912000005', @pw,  'relative', 'active'),
-  (6, 'Lê Thanh Hoa',    'hoa.le@ecrms.test',     '0912000006', @pw,  'relative', 'active'),
-  (7, 'Phạm Anh Tuấn',   'tuan.pham@ecrms.test',  '0912000007', NULL, 'relative', 'invited');
+INSERT INTO users (id, full_name, email, phone, password_hash, role, is_owner, status) VALUES
+  (1, 'Quản trị viên',   'admin@ecrms.test',      '0901000001', @pw,  'admin',      1,    'active'),
+  (2, 'Đỗ Thu Hà',       'headnurse@ecrms.test',  '0901000002', @pw,  'head_nurse', NULL, 'active'),
+  (3, 'Vũ Quốc Khánh',   'nurse@ecrms.test',      '0901000003', @pw,  'nurse',      NULL, 'active'),
+  (4, 'Nguyễn Thị Lan',  'lan.nguyen@ecrms.test', '0912000004', @pw,  'relative',   NULL, 'active'),
+  (5, 'Trần Đức Minh',   'minh.tran@ecrms.test',  '0912000005', @pw,  'relative',   NULL, 'active'),
+  (6, 'Lê Thanh Hoa',    'hoa.le@ecrms.test',     '0912000006', @pw,  'relative',   NULL, 'active'),
+  (7, 'Phạm Anh Tuấn',   'tuan.pham@ecrms.test',  '0912000007', NULL, 'relative',   NULL, 'invited'),
+  (8, 'Ngô Minh Châu',   'pharmacist@ecrms.test', '0901000008', @pw,  'pharmacist', NULL, 'active'),
+  (9, 'Bùi Thị Ngọc',    'office@ecrms.test',     '0901000009', @pw,  'office',     NULL, 'active'),
+  (10, 'Quản trị viên dự phòng', 'admin2@ecrms.test', NULL,     NULL, 'admin',      NULL, 'invited');
 
 INSERT INTO account_invites (user_id, token_hash, expires_at, created_by) VALUES
   (7, SHA2('demo-invite-token-for-tuan-pham-0001', 256), NOW() + INTERVAL 30 DAY, 1);

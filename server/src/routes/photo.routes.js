@@ -1,24 +1,25 @@
 import { Router } from 'express';
 import * as photos from '../controllers/photo.controller.js';
-import { authenticate, requireRole } from '../middlewares/auth.js';
+import { authenticate, requirePermission } from '../middlewares/auth.js';
 import { requireFile, uploadPhoto } from '../middlewares/upload.js';
 import { validate } from '../middlewares/validate.js';
 import { idParam } from '../validators/common.js';
 import { captionSchema } from '../validators/photo.validator.js';
 
-const staff = [authenticate, requireRole('admin', 'operator')];
+const read = [authenticate, requirePermission('photos.read')];
+const write = [authenticate, requirePermission('photos.write')];
 
 /** Nested under /api/residents/:id/... (staff only). Uploads are multipart/form-data with the file in "photo". */
 export const residentPhotoRoutes = Router();
-residentPhotoRoutes.put('/:id/photo', ...staff, validate({ params: idParam }), uploadPhoto, requireFile, photos.setProfilePhoto);
-residentPhotoRoutes.delete('/:id/photo', ...staff, validate({ params: idParam }), photos.removeProfilePhoto);
-residentPhotoRoutes.get('/:id/photo-updates', ...staff, validate({ params: idParam }), photos.listUpdates);
-residentPhotoRoutes.post('/:id/photo-updates', ...staff, validate({ params: idParam }), uploadPhoto, requireFile,
+residentPhotoRoutes.put('/:id/photo', ...write, validate({ params: idParam }), uploadPhoto, requireFile, photos.setProfilePhoto);
+residentPhotoRoutes.delete('/:id/photo', ...write, validate({ params: idParam }), photos.removeProfilePhoto);
+residentPhotoRoutes.get('/:id/photo-updates', ...read, validate({ params: idParam }), photos.listUpdates);
+residentPhotoRoutes.post('/:id/photo-updates', ...write, validate({ params: idParam }), uploadPhoto, requireFile,
   validate({ body: captionSchema }), photos.createUpdate);
 
 /** /api/photo-updates/:id: the poster or an Admin can edit the caption or delete. */
 export const photoUpdateRoutes = Router();
-photoUpdateRoutes.use(...staff);
+photoUpdateRoutes.use(...write);
 photoUpdateRoutes.patch('/:id', validate({ params: idParam, body: captionSchema }), photos.updateCaption);
 photoUpdateRoutes.delete('/:id', validate({ params: idParam }), photos.removeUpdate);
 

@@ -1,0 +1,46 @@
+/**
+ * Mirror of server/src/config/permissions.js, used only to show or hide buttons and tabs.
+ * The server checks every request itself; keep both files in sync.
+ *
+ * Roles:
+ *   admin       full control; the first Admin is the locked Owner (users.is_owner)
+ *   office      admissions, profiles, relatives; no medical records
+ *   head_nurse  runs daily care, assigns nurses, edits medicines and allergies
+ *   pharmacist  edits medicines and allergies, records care like a nurse
+ *   nurse       records vitals, notes, schedule, photos and doses
+ *   relative    family portal only
+ */
+export const ROLES = ['admin', 'office', 'head_nurse', 'pharmacist', 'nurse', 'relative'];
+export const STAFF_ROLES = ['admin', 'office', 'head_nurse', 'pharmacist', 'nurse'];
+export const CLINICAL_ROLES = ['admin', 'head_nurse', 'pharmacist', 'nurse'];
+const MEDICINE_EDITORS = ['admin', 'head_nurse', 'pharmacist'];
+
+export const PERMISSIONS = {
+  'residents.read': STAFF_ROLES,
+  'residents.write': ['admin', 'office', 'head_nurse'],
+  'residents.archive': ['admin'],
+  'archive.request': ['office', 'head_nurse', 'pharmacist', 'nurse'],
+  'allergies.read': STAFF_ROLES,
+  'allergies.write': MEDICINE_EDITORS,
+  'conditions.read': CLINICAL_ROLES,
+  'conditions.write': MEDICINE_EDITORS,
+  'medications.read': CLINICAL_ROLES,
+  'medications.write': MEDICINE_EDITORS,
+  'care.read': CLINICAL_ROLES,
+  'care.write': CLINICAL_ROLES,
+  'care.delete': ['admin'],
+  'photos.read': CLINICAL_ROLES,
+  'photos.write': CLINICAL_ROLES,
+  'summaries.read': CLINICAL_ROLES,
+  'summaries.write': CLINICAL_ROLES,
+  'relatives.read': STAFF_ROLES,
+  'relatives.write': ['admin', 'office'],
+  'users.manage': ['admin'],
+  'audit.read': ['admin'],
+  'family.read': ['relative'],
+};
+
+/** can(user, 'medications.write'): true when the signed-in user's role holds the permission. */
+export function can(user, permission) {
+  return Boolean(user && PERMISSIONS[permission]?.includes(user.role));
+}

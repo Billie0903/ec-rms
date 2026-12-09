@@ -9,11 +9,15 @@ import { EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx
 import { FALL_RISK, ROOM_SORT_LABELS, STATUS, formatDate, options } from '../../utils/labels.js';
 import { errorMessage } from '../../utils/messages.js';
 import { Avatar } from '../../components/Avatar.jsx';
+import { useAuth } from '../../hooks/useAuth.jsx';
+import { can } from '../../utils/permissions.js';
 
 const DEFAULTS = { q: '', status: '', fallRisk: '', sort: 'name', order: 'asc', page: '1' };
 
 export default function ResidentsPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canCreate = can(user, 'residents.write');
   // Filters live in the URL so they survive refresh and the back button.
   const [params, setParams] = useSearchParams();
   const get = (k) => params.get(k) ?? DEFAULTS[k];
@@ -42,7 +46,7 @@ export default function ResidentsPage() {
     <section>
       <div className="page-header">
         <h1>Người cao tuổi</h1>
-        <Link to="/residents/new" className="btn btn-primary">+ Thêm người cao tuổi</Link>
+        {canCreate && <Link to="/residents/new" className="btn btn-primary">+ Thêm người cao tuổi</Link>}
       </div>
 
       <div className="toolbar card">
@@ -72,7 +76,7 @@ export default function ResidentsPage() {
         hasFilters
           ? <EmptyState title="Không tìm thấy kết quả" message="Thử từ khóa hoặc bộ lọc khác." />
           : <EmptyState title="Chưa có người cao tuổi nào" message="Thêm hồ sơ đầu tiên để bắt đầu."
-              action={<Link to="/residents/new" className="btn btn-primary">+ Thêm người cao tuổi</Link>} />
+              action={canCreate && <Link to="/residents/new" className="btn btn-primary">+ Thêm người cao tuổi</Link>} />
       ) : (
         <div className={loading ? 'is-refreshing' : undefined}>
           <table className="table responsive-table">

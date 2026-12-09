@@ -14,6 +14,7 @@ import UsersPage from './features/admin/UsersPage.jsx';
 import AuditPage from './features/admin/AuditPage.jsx';
 import FamilyResidentPage from './features/family/FamilyResidentPage.jsx';
 import NotFoundPage from './features/NotFoundPage.jsx';
+import { PERMISSIONS } from './utils/permissions.js';
 
 export default function App() {
   return (
@@ -30,7 +31,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<HomeRedirect />} />
 
-              <Route element={<RequireAuth roles={['admin', 'operator']} />}>
+              <Route element={<RequireAuth roles={PERMISSIONS['residents.read']} />}>
                 <Route path="/residents" element={<ResidentsPage />} />
                 <Route path="/residents/new" element={<ResidentFormPage />} />
                 <Route path="/residents/:id" element={<ResidentDetailPage />} />

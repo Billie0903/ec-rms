@@ -1,6 +1,6 @@
 import { pool } from '../config/db.js';
 
-const PUBLIC_COLUMNS = 'id, full_name, email, phone, role, status, last_login_at, created_at, updated_at';
+const PUBLIC_COLUMNS = 'id, full_name, email, phone, role, (COALESCE(is_owner, 0) = 1) AS is_owner, status, last_login_at, created_at, updated_at';
 
 export async function findById(id, db = pool) {
   const [rows] = await db.query(`SELECT ${PUBLIC_COLUMNS} FROM users WHERE id = ?`, [id]);
@@ -30,7 +30,7 @@ export async function list({ role, q }) {
     `SELECT ${PUBLIC_COLUMNS},
             (SELECT COUNT(*) FROM resident_relatives rr WHERE rr.relative_user_id = users.id AND rr.active = 1) AS linkedResidents
        FROM users ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-      ORDER BY FIELD(role, 'admin', 'operator', 'relative'), full_name`,
+      ORDER BY FIELD(role, 'admin', 'office', 'head_nurse', 'pharmacist', 'nurse', 'relative'), is_owner DESC, full_name`,
     params,
   );
   return rows;
@@ -43,7 +43,7 @@ export async function create({ fullName, email, phone, role }, db = pool) {
 }
 
 export async function update(id, fields, db = pool) {
-  const map = { fullName: 'full_name', phone: 'phone', role: 'role', status: 'status' };
+  const map = { fullName: 'full_name', email: 'email', phone: 'phone', role: 'role', status: 'status' };
   const keys = Object.keys(map).filter((k) => fields[k] !== undefined);
   if (!keys.length) return;
   await db.query(`UPDATE users SET ${keys.map((k) => `${map[k]} = ?`).join(', ')} WHERE id = ?`, [...keys.map((k) => fields[k]), id]);
