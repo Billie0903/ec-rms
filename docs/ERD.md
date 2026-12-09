@@ -30,6 +30,7 @@ erDiagram
     rooms ||--|{ beds : contains
     beds ||--o{ bed_assignments : "holds over time"
     residents ||--o{ bed_assignments : "placed in"
+    users ||--o{ residents : "primary nurse of"
 
     users {
         int id PK
@@ -60,6 +61,7 @@ erDiagram
         date date_of_birth
         enum gender
         varchar photo_file
+        int primary_nurse_id FK "Head nurse assigns; target 8 each"
         date admission_date
         enum status "active | hospital | discharged | deceased | archived"
         enum mobility_level

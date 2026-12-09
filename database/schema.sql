@@ -64,6 +64,7 @@ CREATE TABLE residents (
   cognitive_status    VARCHAR(255) NULL,
   primary_doctor      VARCHAR(100) NULL,
   preferred_hospital  VARCHAR(150) NULL,
+  primary_nurse_id    INT UNSIGNED NULL COMMENT 'Nurse in charge, set by the Head nurse; target 8 residents each',
   archived_at         DATETIME NULL,
   created_by          INT UNSIGNED NULL,
   created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -71,7 +72,9 @@ CREATE TABLE residents (
   UNIQUE KEY uq_residents_code (resident_code),
   KEY idx_residents_status (status),
   KEY idx_residents_name (full_name),
-  CONSTRAINT fk_residents_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+  KEY idx_residents_nurse (primary_nurse_id),
+  CONSTRAINT fk_residents_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_residents_nurse   FOREIGN KEY (primary_nurse_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------------

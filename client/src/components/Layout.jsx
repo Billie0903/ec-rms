@@ -9,6 +9,7 @@ import { ChangePasswordModal } from './ChangePasswordModal.jsx';
 const NAV = [
   { to: '/residents', label: 'Người cao tuổi', permission: 'residents.read' },
   { to: '/rooms', label: 'Phòng & giường', permission: 'rooms.read' },
+  { to: '/assignments', label: 'Phân công điều dưỡng', permission: 'assignments.manage' },
   { to: '/admin/approvals', label: 'Yêu cầu lưu trữ', permission: 'residents.archive' },
   { to: '/admin/users', label: 'Tài khoản', permission: 'users.manage' },
   { to: '/admin/audit', label: 'Nhật ký', permission: 'audit.read' },

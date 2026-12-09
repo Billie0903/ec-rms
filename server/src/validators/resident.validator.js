@@ -38,6 +38,9 @@ export const listResidentsQuery = z.object({
   status: z.enum([...RESIDENT_STATUSES, 'all']).optional(),
   fallRisk: z.enum(FALL_RISKS).optional(),
   bed: z.enum(['none']).optional(),
+  // 'me' is replaced by the logged-in user's id in the controller; 'none' = no primary nurse.
+  nurseId: z.union([z.enum(['me', 'none']), z.coerce.number().int().positive()]).optional(),
+  roomId: z.coerce.number().int().positive().optional(),
   sort: z.enum(['name', 'room', 'admissionDate', 'age']).optional().default('name'),
   order: z.enum(['asc', 'desc']).optional().default('asc'),
   page: z.coerce.number().int().min(1).optional().default(1),

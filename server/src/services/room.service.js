@@ -174,8 +174,9 @@ export async function place(residentId, { bedId, note, acknowledgeGenderMix }, a
   }
 }
 
-/** Free the bed when a resident leaves for good (discharged, deceased or archived). */
+/** Free the bed and the primary nurse when a resident leaves for good (discharged, deceased or archived). */
 export async function endForLeaving(residentId, reason, actor, conn) {
+  await conn.query('UPDATE residents SET primary_nurse_id = NULL WHERE id = ?', [residentId]);
   const current = await roomModel.currentPlacement(residentId, conn);
   if (!current) return null;
   await roomModel.endPlacement(current.id, reason, actor.id, conn);

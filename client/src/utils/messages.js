@@ -17,6 +17,7 @@ const BY_CODE = {
 const WITH_DETAILS = {
   ROOM_LIMIT: (d) => `Trung tâm giới hạn ${d.maxRooms} phòng. Hãy tăng giới hạn trong phần Cài đặt trước.`,
   CAPACITY_FULL: (d) => `Trung tâm đã đủ ${d.licensedCapacity} người theo giấy phép.`,
+  OVER_TARGET: (d) => `${d.nurse} sẽ phụ trách ${d.count} người, vượt mục tiêu ${d.target}.`,
   BED_OCCUPIED: (d) => `Cần chuyển người đang ở trước: ${d.residents.map((r) => `${r.fullName} (${r.bedCode})`).join(', ')}.`,
 };
 

@@ -162,6 +162,7 @@ function ProfileTab({ r }) {
     ['Ngày sinh', `${formatDate(r.dateOfBirth)} (${r.age} tuổi)`],
     ['Giới tính', GENDER[r.gender]],
     ['Phòng / giường', r.bedCode ? `${r.bedCode} (từ ${formatDate(r.bedSince)})` : 'Chưa xếp giường'],
+    ['Điều dưỡng phụ trách', r.primaryNurseName || 'Chưa phân công'],
     ['Ngày nhập viện', formatDate(r.admissionDate)],
     ['Tình trạng', STATUS[r.status]],
     ['Khả năng đi lại', MOBILITY[r.mobilityLevel]],

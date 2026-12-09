@@ -1,0 +1,21 @@
+.nurse-load { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+.nurse-card { display: flex; flex-direction: column; gap: 0.2rem; padding: 1rem; }
+.nurse-count { font-size: 1.5rem; font-weight: 700; }
+.nurse-card.over .nurse-count { color: var(--danger); }
+.nurse-card.unassigned .nurse-count { color: #8a5300; }
+.load-bar { height: 6px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+.load-bar span { display: block; height: 100%; background: var(--primary); }
+.nurse-card.over .load-bar span { background: var(--danger); }
+.nurse-card .btn-link { align-self: flex-start; padding-left: 0; }
+
+.assign-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0.75rem; align-items: start; }
+.assign-room { padding: 1rem; }
+.assign-room header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.assign-room h2 { font-size: 1.1rem; margin: 0; }
+.assign-room ul { list-style: none; margin: 0; padding: 0; }
+.assign-room li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.assign-room li select { width: auto; min-width: 12rem; }
+.room-assign { display: flex; gap: 0.4rem; }
+.room-assign select { width: auto; }
+.warning-box { background: #fff4e0; color: #8a5300; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; }
+.warning-box p { margin: 0 0 0.5rem; }

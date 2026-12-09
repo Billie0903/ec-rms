@@ -2,7 +2,9 @@ import * as service from '../services/resident.service.js';
 import { created, ok } from '../utils/response.js';
 
 export async function list(req, res) {
-  const { rows, meta } = await service.list(req.valid.query);
+  const query = { ...req.valid.query };
+  if (query.nurseId === 'me') query.nurseId = req.user.id;
+  const { rows, meta } = await service.list(query);
   ok(res, rows, meta);
 }
 

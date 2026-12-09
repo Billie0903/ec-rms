@@ -33,6 +33,7 @@ export const updateBedSchema = z.object({
 export const settingsSchema = z.object({
   maxRooms: z.coerce.number().int().min(1, 'At least 1 room.').max(200).optional(),
   licensedCapacity: z.coerce.number().int().min(1, 'At least 1 resident.').max(1000).optional(),
+  nurseTarget: z.coerce.number().int().min(1, 'At least 1 resident per nurse.').max(30, 'At most 30 residents per nurse.').optional(),
 });
 
 export const placementSchema = z.object({

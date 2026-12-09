@@ -13,6 +13,8 @@
 export const ROLES = ['admin', 'office', 'head_nurse', 'pharmacist', 'nurse', 'relative'];
 export const STAFF_ROLES = ['admin', 'office', 'head_nurse', 'pharmacist', 'nurse'];
 export const CLINICAL_ROLES = ['admin', 'head_nurse', 'pharmacist', 'nurse'];
+/** Who can be a resident's primary nurse; they see "Của tôi" first on the resident list. */
+export const NURSE_ROLES = ['head_nurse', 'pharmacist', 'nurse'];
 const MEDICINE_EDITORS = ['admin', 'head_nurse', 'pharmacist'];
 
 export const PERMISSIONS = {
@@ -36,6 +38,7 @@ export const PERMISSIONS = {
   'rooms.read': STAFF_ROLES,
   'rooms.manage': ['admin'],
   'placement.write': ['admin', 'office', 'head_nurse'],
+  'assignments.manage': ['admin', 'head_nurse'],
   'relatives.read': STAFF_ROLES,
   'relatives.write': ['admin', 'office'],
   'users.manage': ['admin'],

@@ -107,6 +107,7 @@ Once a week, staff click **Generate summary** for a resident. The server sends t
 | `/activate/:token` | Set password and accept privacy notice (registration) | invited users |
 | `/` | Redirects by role: staff go to `/residents`, relatives go to `/family` | all |
 | `/rooms` | Room map: rooms by zone and floor, each bed free, occupied or out of service, totals against the licensed capacity. Admin adds and edits rooms and the room limit | All staff (edit: Admin) |
+| `/assignments` | Nurse assignment: each nurse's load against the target (8), residents grouped by room, assign one resident or a whole room; over the target needs a confirmation | Head nurse, Admin |
 | `/residents` | Resident list: search by name or code, filter by status and fall risk, filter residents without a bed, sort by name, bed or admission date, pagination | All staff |
 | `/residents/new` | Create resident (validated form) | Admin, Office, Head nurse |
 | `/residents/:id` | Resident detail with tabs: Profile · Allergies and conditions · Medications · Vitals · Care notes · Schedule · Summaries · Relatives | All staff (Office sees no medical tabs) |
