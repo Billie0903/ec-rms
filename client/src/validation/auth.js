@@ -8,12 +8,28 @@ export function validateLogin({ email, password }) {
   return errors;
 }
 
+function validatePasswordStrength(password) {
+  if (!password || password.length < 8) return 'Mật khẩu cần ít nhất 8 ký tự.';
+  if (password.length > 72) return 'Mật khẩu tối đa 72 ký tự.';
+  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return 'Mật khẩu cần có cả chữ và số.';
+  return null;
+}
+
 export function validateActivation({ password, confirmPassword, acceptPrivacy }) {
   const errors = {};
-  if (password.length < 8) errors.password = 'Mật khẩu cần ít nhất 8 ký tự.';
-  else if (password.length > 72) errors.password = 'Mật khẩu tối đa 72 ký tự.';
-  else if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) errors.password = 'Mật khẩu cần có cả chữ và số.';
+  const passwordError = validatePasswordStrength(password);
+  if (passwordError) errors.password = passwordError;
   if (confirmPassword !== password) errors.confirmPassword = 'Mật khẩu nhập lại không khớp.';
   if (!acceptPrivacy) errors.acceptPrivacy = 'Bạn cần đồng ý với thông báo bảo mật để tiếp tục.';
+  return errors;
+}
+
+export function validateChangePassword({ currentPassword, newPassword, confirmPassword }) {
+  const errors = {};
+  if (!currentPassword) errors.currentPassword = 'Vui lòng nhập mật khẩu hiện tại.';
+  const passwordError = validatePasswordStrength(newPassword);
+  if (passwordError) errors.newPassword = passwordError;
+  else if (newPassword === currentPassword) errors.newPassword = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
+  if (confirmPassword !== newPassword) errors.confirmPassword = 'Mật khẩu nhập lại không khớp.';
   return errors;
 }

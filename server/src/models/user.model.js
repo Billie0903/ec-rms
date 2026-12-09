@@ -53,3 +53,12 @@ export async function countActiveAdmins(db = pool) {
   const [[{ n }]] = await db.query("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active'");
   return n;
 }
+
+export async function findByIdWithHash(id, db = pool) {
+  const [rows] = await db.query(`SELECT ${PUBLIC_COLUMNS}, password_hash FROM users WHERE id = ?`, [id]);
+  return rows[0] || null;
+}
+
+export async function updatePasswordHash(id, passwordHash, db = pool) {
+  await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+}

@@ -6,4 +6,5 @@ export const authApi = {
   logout: () => api.post('/auth/logout'),
   checkInvite: (token) => api.get(`/auth/invites/${encodeURIComponent(token)}`).then((r) => r.data),
   activate: (payload) => api.post('/auth/activate', payload).then((r) => r.data.user),
+  changePassword: (payload) => api.post('/auth/change-password', payload),
 };
