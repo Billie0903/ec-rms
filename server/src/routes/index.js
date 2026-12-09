@@ -6,6 +6,7 @@ import { allergyRoutes, conditionRoutes } from './health.routes.js';
 import { auditRoutes, familyRoutes, linkRoutes, residentRelativeRoutes, userRoutes } from './admin.routes.js';
 import { fileRoutes, photoUpdateRoutes, residentPhotoRoutes } from './photo.routes.js';
 import { careNoteRoutes, medicationRoutes, residentCareRoutes, scheduleRoutes } from './care.routes.js';
+import { residentSummaryRoutes, summaryRoutes } from './summary.routes.js';
 
 const router = Router();
 
@@ -27,5 +28,7 @@ router.use('/conditions', conditionRoutes);
 router.use('/archive-requests', archiveRequestRoutes);
 router.use('/photo-updates', photoUpdateRoutes);
 router.use('/files', fileRoutes);
+router.use('/residents', residentSummaryRoutes);
+router.use('/summaries', summaryRoutes);
 
 export default router;
