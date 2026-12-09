@@ -23,7 +23,6 @@ export function validateResident(f) {
   else if (f.admissionDate > todayStr()) e.admissionDate = 'Ngày nhập viện không được ở tương lai.';
   else if (DATE_RE.test(f.dateOfBirth) && f.admissionDate < f.dateOfBirth) e.admissionDate = 'Ngày nhập viện phải sau ngày sinh.';
 
-  if (f.room && f.room.length > 20) e.room = 'Số phòng tối đa 20 ký tự.';
   for (const [k, max] of [['dietNotes', 255], ['cognitiveStatus', 255], ['primaryDoctor', 100], ['preferredHospital', 150]]) {
     if (f[k] && f[k].length > max) e[k] = `Tối đa ${max} ký tự.`;
   }

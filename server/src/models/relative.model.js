@@ -1,5 +1,6 @@
 import { pool } from '../config/db.js';
 import { residentPhotoUrlSql } from '../utils/photoUrls.js';
+import { CURRENT_BED_JOIN } from './resident.model.js';
 
 const SELECT = `
   SELECT rr.id, rr.resident_id AS residentId, rr.relative_user_id AS relativeUserId,
@@ -57,9 +58,9 @@ export async function update(id, d, db = pool) {
 
 export async function listLinkedResidents(userId) {
   const [rows] = await pool.query(
-    `SELECT r.id, r.full_name AS fullName, ${residentPhotoUrlSql()} AS photoUrl, r.room, r.status,
+    `SELECT r.id, r.full_name AS fullName, ${residentPhotoUrlSql()} AS photoUrl, crm.code AS room, r.status,
             TIMESTAMPDIFF(YEAR, r.date_of_birth, CURDATE()) AS age, rr.relationship, rr.access_level AS accessLevel
-       FROM resident_relatives rr JOIN residents r ON r.id = rr.resident_id
+       FROM resident_relatives rr JOIN residents r ON r.id = rr.resident_id ${CURRENT_BED_JOIN}
       WHERE rr.relative_user_id = ? AND rr.active = 1 AND r.status <> 'archived'
       ORDER BY r.full_name`,
     [userId]);

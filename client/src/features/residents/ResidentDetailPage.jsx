@@ -17,6 +17,7 @@ import ScheduleTab from './ScheduleTab.jsx';
 import RelativesTab from './RelativesTab.jsx';
 import PhotosTab from './PhotosTab.jsx';
 import ProfilePhoto from './ProfilePhoto.jsx';
+import PlacementModal from '../rooms/PlacementModal.jsx';
 import { can } from '../../utils/permissions.js';
 
 /** Each tab shows only for roles that may read it (Office sees no medical records). */
@@ -38,7 +39,7 @@ export default function ResidentDetailPage() {
   const [params, setParams] = useSearchParams();
   const TABS = ALL_TABS.filter((t) => can(user, t.permission));
   const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'profile';
-  const [dialog, setDialog] = useState(null); // 'request' | 'archive' | null
+  const [dialog, setDialog] = useState(null); // 'request' | 'archive' | 'placement' | null
 
   const { data: r, loading, error, reload, setData } = useFetch(() => residentsApi.get(id), [id]);
 
@@ -52,6 +53,8 @@ export default function ResidentDetailPage() {
   const archived = r.status === 'archived';
   const isAdmin = can(user, 'residents.archive');
   const canRequestArchive = can(user, 'archive.request');
+  const livingHere = ['active', 'hospital'].includes(r.status);
+  const canPlace = livingHere && can(user, 'placement.write');
 
   async function restore() {
     try {
@@ -72,12 +75,15 @@ export default function ResidentDetailPage() {
           <div>
             <h1>{r.fullName}</h1>
             <p className="muted">
-              {r.residentCode} · {r.age} tuổi · {GENDER[r.gender]} · Phòng {r.room || '—'}{' '}
+              {r.residentCode} · {r.age} tuổi · {GENDER[r.gender]} · {r.bedCode ? `Giường ${r.bedCode}` : 'Chưa xếp giường'}{' '}
               <Badge value={r.status} label={STATUS[r.status]} />
             </p>
           </div>
         </div>
         <div className="header-actions">
+          {canPlace && (
+            <button className="btn btn-secondary" onClick={() => setDialog('placement')}>{r.bedCode ? 'Chuyển giường' : 'Xếp giường'}</button>
+          )}
           {!archived && can(user, 'residents.write') && <Link to={`/residents/${id}/edit`} className="btn btn-secondary">Sửa hồ sơ</Link>}
           {!archived && canRequestArchive && !r.pendingArchiveRequest && (
             <button className="btn btn-danger-outline" onClick={() => setDialog('request')}>Yêu cầu lưu trữ</button>
@@ -87,6 +93,9 @@ export default function ResidentDetailPage() {
         </div>
       </div>
 
+      {livingHere && !r.bedCode && (
+        <Alert type="info">Người cao tuổi này chưa được xếp giường.{canPlace && ' Bấm “Xếp giường” khi gia đình đã chọn phòng.'}</Alert>
+      )}
       {archived && <Alert type="info">Hồ sơ đã được lưu trữ ngày {formatDate(r.archivedAt)}. Hồ sơ chỉ để xem, không thể chỉnh sửa.</Alert>}
       {r.pendingArchiveRequest && (
         <Alert type="info">
@@ -116,6 +125,10 @@ export default function ResidentDetailPage() {
         {tab === 'relatives' && <RelativesTab residentId={id} residentName={r.fullName} readOnly={archived || !can(user, 'relatives.write')} />}
       </div>
 
+      {canPlace && (
+        <PlacementModal open={dialog === 'placement'} resident={r} onClose={() => setDialog(null)}
+          onPlaced={(updated) => { setData({ ...r, ...updated }); setDialog(null); }} />
+      )}
       <ReasonDialog
         open={dialog === 'request'}
         title="Yêu cầu lưu trữ hồ sơ"
@@ -148,7 +161,7 @@ function ProfileTab({ r }) {
     ['Mã hồ sơ', r.residentCode],
     ['Ngày sinh', `${formatDate(r.dateOfBirth)} (${r.age} tuổi)`],
     ['Giới tính', GENDER[r.gender]],
-    ['Phòng', r.room || '—'],
+    ['Phòng / giường', r.bedCode ? `${r.bedCode} (từ ${formatDate(r.bedSince)})` : 'Chưa xếp giường'],
     ['Ngày nhập viện', formatDate(r.admissionDate)],
     ['Tình trạng', STATUS[r.status]],
     ['Khả năng đi lại', MOBILITY[r.mobilityLevel]],
@@ -165,6 +178,7 @@ function ProfileTab({ r }) {
           <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
         ))}
       </dl>
+      {/* Teammate piece: <BedHistory residentId={r.id} /> goes here. See docs/TEAM_GUIDE.md. */}
     </div>
   );
 }

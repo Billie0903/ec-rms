@@ -3,6 +3,9 @@ import { ApiError } from '../utils/ApiError.js';
 import * as residentModel from '../models/resident.model.js';
 import * as requestModel from '../models/deletionRequest.model.js';
 import * as audit from './audit.service.js';
+import { endForLeaving } from './room.service.js';
+
+const LEAVING_STATUSES = ['discharged', 'deceased'];
 
 export async function list(query) {
   const { rows, total } = await residentModel.list(query);
@@ -32,6 +35,10 @@ export async function update(id, data, actor, ip) {
     if (before.status === 'archived') throw ApiError.conflict('This resident is archived. Restore the record before editing.');
 
     await residentModel.update(id, data, conn);
+    // Leaving for good frees the bed; a hospital stay keeps it.
+    if (LEAVING_STATUSES.includes(data.status) && data.status !== before.status) {
+      await endForLeaving(id, data.status, actor, conn);
+    }
     const after = await residentModel.findById(id, conn);
     const changed = diff(before, after);
     if (Object.keys(changed.after).length) {
@@ -64,6 +71,7 @@ export async function archiveDirect(id, reason, actor, ip) {
     if (resident.status === 'archived') throw ApiError.conflict('This resident is already archived.');
 
     await residentModel.setArchived(id, true, conn);
+    await endForLeaving(id, 'archived', actor, conn);
     await requestModel.cancelPendingForResident(id, conn);
     await audit.record({ actorId: actor.id, action: 'resident.archive', entityType: 'resident', entityId: id,
       before: { status: resident.status }, after: { status: 'archived', reason }, ip }, conn);

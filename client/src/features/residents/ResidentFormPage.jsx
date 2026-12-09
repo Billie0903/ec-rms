@@ -11,7 +11,7 @@ import { errorMessage } from '../../utils/messages.js';
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const EMPTY = {
-  fullName: '', dateOfBirth: '', gender: '', room: '', admissionDate: TODAY,
+  fullName: '', dateOfBirth: '', gender: '', admissionDate: TODAY,
   status: 'active', mobilityLevel: 'independent', fallRisk: 'low',
   dietNotes: '', cognitiveStatus: '', primaryDoctor: '', preferredHospital: '',
 };
@@ -90,8 +90,8 @@ export default function ResidentFormPage() {
             <FormField as="select" label="Giới tính" required placeholder="Chọn…" options={options(GENDER)} {...field('gender')} />
             <FormField type="date" label="Ngày sinh" required max={TODAY} {...field('dateOfBirth')} />
             <FormField type="date" label="Ngày nhập viện" required max={TODAY} {...field('admissionDate')} />
-            <FormField label="Phòng" placeholder="VD: A101" {...field('room')} />
-            {isEdit && <FormField as="select" label="Tình trạng" options={EDITABLE_STATUS} {...field('status')} />}
+            {isEdit && <FormField as="select" label="Tình trạng" options={EDITABLE_STATUS}
+              hint="Xuất viện hoặc qua đời sẽ trả lại giường. Nằm viện vẫn giữ giường." {...field('status')} />}
           </div>
         </fieldset>
 

@@ -3,6 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import * as requestModel from '../models/deletionRequest.model.js';
 import * as residentModel from '../models/resident.model.js';
 import * as audit from './audit.service.js';
+import { endForLeaving } from './room.service.js';
 
 export function list(query) {
   return requestModel.list(query);
@@ -18,6 +19,7 @@ export async function review(id, { decision, note }, actor, ip) {
 
     if (decision === 'approve') {
       await residentModel.setArchived(request.residentId, true, conn);
+      await endForLeaving(request.residentId, 'archived', actor, conn);
       await requestModel.review(id, { status: 'approved', reviewedBy: actor.id, note }, conn);
       await audit.record({ actorId: actor.id, action: 'resident.archive', entityType: 'resident', entityId: request.residentId,
         before: { status: request.residentStatus }, after: { status: 'archived', requestId: id }, ip }, conn);

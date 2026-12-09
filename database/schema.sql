@@ -7,9 +7,9 @@ USE ec_rms;
 SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS photo_updates, audit_logs, deletion_requests, weekly_summaries, schedules, care_notes,
-  vital_signs, medications, health_conditions, allergies, resident_relatives, residents,
-  account_invites, users;
+DROP TABLE IF EXISTS bed_assignments, beds, rooms, settings, photo_updates, audit_logs, deletion_requests,
+  weekly_summaries, schedules, care_notes, vital_signs, medications, health_conditions, allergies,
+  resident_relatives, residents, account_invites, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------------
@@ -56,7 +56,6 @@ CREATE TABLE residents (
   date_of_birth       DATE NOT NULL,
   gender              ENUM('male','female','other') NOT NULL,
   photo_file          VARCHAR(100) NULL COMMENT 'File name in UPLOAD_DIR (not public); served by GET /api/files/residents/:id/photo',
-  room                VARCHAR(20)  NULL,
   admission_date      DATE NOT NULL,
   status              ENUM('active','hospital','discharged','deceased','archived') NOT NULL DEFAULT 'active',
   mobility_level      ENUM('independent','walking_aid','wheelchair','bedridden') NOT NULL DEFAULT 'independent',
@@ -73,6 +72,72 @@ CREATE TABLE residents (
   KEY idx_residents_status (status),
   KEY idx_residents_name (full_name),
   CONSTRAINT fk_residents_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Rooms and beds
+-- ---------------------------------------------------------------------------
+-- Center-wide settings the Admin can change (room limit, licensed capacity...).
+CREATE TABLE settings (
+  setting_key  VARCHAR(50)  NOT NULL PRIMARY KEY,
+  value        VARCHAR(255) NOT NULL,
+  updated_by   INT UNSIGNED NULL,
+  updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_settings_user FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE rooms (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  code        VARCHAR(20)  NOT NULL COMMENT 'A201, C01, CSĐB',
+  name        VARCHAR(100) NULL COMMENT 'Optional display name, e.g. Phòng chăm sóc đặc biệt',
+  room_type   ENUM('vip','standard','special_care') NOT NULL DEFAULT 'standard',
+  floor       TINYINT UNSIGNED NULL,
+  zone        VARCHAR(10)  NULL COMMENT 'Building block: A, C, D',
+  note        VARCHAR(255) NULL,
+  status      ENUM('open','closed') NOT NULL DEFAULT 'open',
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_rooms_code (code)
+) ENGINE=InnoDB;
+
+-- A bed is never deleted (old placements point to it). Shrinking a room marks its
+-- last beds 'removed'; growing it brings them back first.
+CREATE TABLE beds (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  room_id     INT UNSIGNED NOT NULL,
+  position    TINYINT UNSIGNED NOT NULL COMMENT '1..8 within the room',
+  code        VARCHAR(30) NOT NULL COMMENT 'Room code + position: A201-1',
+  status      ENUM('in_service','out_of_service','removed') NOT NULL DEFAULT 'in_service',
+  note        VARCHAR(255) NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_beds_code (code),
+  UNIQUE KEY uq_beds_room_position (room_id, position),
+  CONSTRAINT fk_beds_room FOREIGN KEY (room_id) REFERENCES rooms(id)
+) ENGINE=InnoDB;
+
+-- Who is in which bed, from when to when. Whether a bed is free is worked out from
+-- here (end_at IS NULL), never stored twice. The two generated columns let the
+-- database itself allow only one current bed per resident and one current resident per bed.
+CREATE TABLE bed_assignments (
+  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  resident_id      INT UNSIGNED NOT NULL,
+  bed_id           INT UNSIGNED NOT NULL,
+  start_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  end_at           DATETIME NULL,
+  end_reason       ENUM('moved','discharged','deceased','archived') NULL,
+  note             VARCHAR(255) NULL,
+  gender_warning   BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Placed despite residents of another gender in the room',
+  created_by       INT UNSIGNED NULL,
+  ended_by         INT UNSIGNED NULL,
+  current_resident INT UNSIGNED AS (IF(end_at IS NULL, resident_id, NULL)) STORED,
+  current_bed      INT UNSIGNED AS (IF(end_at IS NULL, bed_id, NULL)) STORED,
+  UNIQUE KEY uq_ba_current_resident (current_resident),
+  UNIQUE KEY uq_ba_current_bed (current_bed),
+  KEY idx_ba_resident (resident_id, start_at),
+  CONSTRAINT fk_ba_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ba_bed      FOREIGN KEY (bed_id)      REFERENCES beds(id),
+  CONSTRAINT fk_ba_creator  FOREIGN KEY (created_by)  REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_ba_ender    FOREIGN KEY (ended_by)    REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- Who may see which resident (the relative access-control table)

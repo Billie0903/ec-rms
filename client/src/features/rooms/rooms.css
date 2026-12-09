@@ -1,0 +1,39 @@
+/* Room map and bed placement */
+.room-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.room-stat { display: flex; flex-direction: column; gap: 0.15rem; padding: 1rem; }
+.room-stat strong { font-size: 1.5rem; }
+@media (max-width: 760px) { .room-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.room-group { margin-top: 1.5rem; }
+.room-group-title { font-size: 1.05rem; color: var(--muted); margin: 0 0 0.75rem; }
+.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.75rem; align-items: start; }
+.room-card { padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.room-card-header { display: flex; justify-content: space-between; gap: 0.5rem; align-items: flex-start; }
+.room-card-header h3 { margin: 0 0 0.15rem; font-size: 1.15rem; }
+.room-card-side { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.875rem; }
+.room-type { font-size: 0.875rem; }
+.room-note { margin: 0; font-size: 0.875rem; background: #fff4e0; color: #8a5300; border-radius: 6px; padding: 0.35rem 0.6rem; }
+
+.bed-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.bed { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid var(--border); font-size: 0.925rem; }
+.bed-code { font-weight: 600; min-width: 4.5rem; font-variant-numeric: tabular-nums; }
+.bed-free { border-color: #9fd0b4; background: var(--success-soft); }
+.bed-free .bed-state { color: var(--success); }
+.bed-occupied { background: var(--surface); }
+.bed-occupied .bed-occupant { color: var(--text); text-decoration: none; }
+.bed-occupied .bed-occupant:hover { text-decoration: underline; }
+.bed-out { background: repeating-linear-gradient(-45deg, #f1f2f0, #f1f2f0 6px, #e7e9e6 6px, #e7e9e6 12px); color: #6b736e; border-style: dashed; }
+
+.room-closed { margin-top: 1.5rem; }
+.bed-admin-list { list-style: none; margin: 0; padding: 0; }
+.bed-admin-list li { display: flex; justify-content: space-between; align-items: center; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+
+/* Placement dialog */
+.modal-wide { width: min(760px, calc(100vw - 32px)); }
+.pick-room { border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem; }
+.pick-room h4 { margin: 0 0 0.4rem; font-size: 1rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+.pick-beds { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pick-bed { border: 1px solid #9fd0b4; background: var(--success-soft); color: var(--success); border-radius: 8px; padding: 0.4rem 0.7rem; font: inherit; font-weight: 600; cursor: pointer; min-height: 40px; }
+.pick-bed[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.pick-list { max-height: 50vh; overflow-y: auto; margin: 0.75rem 0; }
+.warning-box { background: #fff4e0; color: #8a5300; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; }

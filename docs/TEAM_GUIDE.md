@@ -102,3 +102,12 @@ Rules that keep everyone's work safe:
 - **Why is nothing deleted?** Health records must keep their history, so residents are archived instead. An operator requests it and an admin approves it. Every change goes into the audit log.
 - **Where is validation?** In both places: `client/src/validation/` gives fast feedback in the form, and `server/src/validators/` (Zod) checks every request, because the browser can be bypassed.
 - **How do relatives get an account?** The center creates it and sends a one-time activation link by email or Zalo. Only a SHA-256 hash of that link is stored in the database.
+
+## Week 3 pieces: rooms and beds
+
+Two small screen pieces are left for teammates. Each has a step-by-step guide with tested code in the project's shared folder, `teammate-rooms/`. The code also marks the spots with a `Teammate piece` comment.
+
+| Piece | Branch | Where it goes |
+|---|---|---|
+| Colour key + room-type badges | `feature/room-legend` | `client/src/features/rooms/RoomsPage.jsx` |
+| Bed history on the resident page | `feature/bed-history` | `client/src/features/residents/ResidentDetailPage.jsx` |

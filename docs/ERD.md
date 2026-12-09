@@ -27,13 +27,18 @@ erDiagram
     users ||--o{ vital_signs : records
     users ||--o{ audit_logs : "acts"
 
+    rooms ||--|{ beds : contains
+    beds ||--o{ bed_assignments : "holds over time"
+    residents ||--o{ bed_assignments : "placed in"
+
     users {
         int id PK
         varchar full_name
         varchar email UK
         varchar phone
         varchar password_hash "NULL until activated"
-        enum role "admin | operator | relative"
+        enum role "admin | office | head_nurse | pharmacist | nurse | relative"
+        boolean is_owner "1 = locked Owner, else NULL"
         enum status "invited | active | disabled"
         datetime last_login_at
         datetime created_at
@@ -55,7 +60,6 @@ erDiagram
         date date_of_birth
         enum gender
         varchar photo_file
-        varchar room
         date admission_date
         enum status "active | hospital | discharged | deceased | archived"
         enum mobility_level
@@ -184,6 +188,34 @@ erDiagram
         varchar ip_address
         datetime created_at
     }
+    rooms {
+        int id PK
+        varchar code UK "A201, C01, CSĐB"
+        enum room_type "vip | standard | special_care"
+        tinyint floor
+        varchar zone
+        enum status "open | closed"
+    }
+    beds {
+        int id PK
+        int room_id FK
+        tinyint position "1..8"
+        varchar code UK "A201-1"
+        enum status "in_service | out_of_service | removed"
+    }
+    bed_assignments {
+        int id PK
+        int resident_id FK
+        int bed_id FK
+        datetime start_at
+        datetime end_at "NULL = current"
+        enum end_reason "moved | discharged | deceased | archived"
+        boolean gender_warning
+    }
+    settings {
+        varchar setting_key PK "max_rooms, licensed_capacity"
+        varchar value
+    }
 ```
 
 ## Design notes
@@ -196,4 +228,5 @@ erDiagram
 - **Invites.** Only a SHA-256 hash of the activation token is stored, so a leaked database can't be used to activate accounts.
 - **Audit log** is insert-only from the app. `before_data`/`after_data` store changed fields for record edits. Log text never contains health details.
 - **Photos.** Image files are not stored in the database and not in a public folder. They live in `UPLOAD_DIR` (default `server/uploads/`, ignored by Git); the database keeps only the generated file name (`residents.photo_file`, `photo_updates.file_name`). Every image is resized and re-encoded as JPEG on upload, which also removes EXIF data such as GPS location. Images are only served by `GET /api/files/...`, which checks the login: staff see all; a relative sees a profile photo only with an active link, and photo updates only with `access_level = 'full'` **and** `photo_consent = 1` on their link.
+- **Rooms and beds.** A room has a type (VIP is a quality tier, not a bed count), 0 to 8 beds, a floor and a zone. Whether a bed is free is never stored: it is worked out from `bed_assignments` rows with `end_at IS NULL`. Two generated columns (`current_resident`, `current_bed`) with unique keys let the database itself allow only one current bed per resident and one current resident per bed, so two staff picking the same bed at once can't both succeed. Beds are never deleted (old placements point to them); shrinking a room marks its last beds `removed`. The room limit (21) and licensed capacity (75) live in `settings` so the Admin can change them.
 - **Medication times** are a small JSON array because they're always read and written together with the medication. A per-dose `medication_logs` table is a stretch goal.

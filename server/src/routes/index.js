@@ -7,6 +7,7 @@ import { auditRoutes, familyRoutes, linkRoutes, residentRelativeRoutes, userRout
 import { fileRoutes, photoUpdateRoutes, residentPhotoRoutes } from './photo.routes.js';
 import { careNoteRoutes, medicationRoutes, residentCareRoutes, scheduleRoutes } from './care.routes.js';
 import { residentSummaryRoutes, summaryRoutes } from './summary.routes.js';
+import { bedRoutes, residentPlacementRoutes, roomRoutes, settingsRoutes } from './room.routes.js';
 
 const router = Router();
 
@@ -30,5 +31,9 @@ router.use('/photo-updates', photoUpdateRoutes);
 router.use('/files', fileRoutes);
 router.use('/residents', residentSummaryRoutes);
 router.use('/summaries', summaryRoutes);
+router.use('/residents', residentPlacementRoutes);
+router.use('/rooms', roomRoutes);
+router.use('/beds', bedRoutes);
+router.use('/settings', settingsRoutes);
 
 export default router;

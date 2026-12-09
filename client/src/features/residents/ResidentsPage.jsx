@@ -12,7 +12,7 @@ import { Avatar } from '../../components/Avatar.jsx';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import { can } from '../../utils/permissions.js';
 
-const DEFAULTS = { q: '', status: '', fallRisk: '', sort: 'name', order: 'asc', page: '1' };
+const DEFAULTS = { q: '', status: '', fallRisk: '', bed: '', sort: 'name', order: 'asc', page: '1' };
 
 export default function ResidentsPage() {
   const navigate = useNavigate();
@@ -24,10 +24,10 @@ export default function ResidentsPage() {
   const q = get('q');
   const debouncedQ = useDebounce(q);
 
-  const query = { q: debouncedQ, status: get('status'), fallRisk: get('fallRisk'), sort: get('sort'), order: get('order'), page: get('page') };
+  const query = { q: debouncedQ, status: get('status'), fallRisk: get('fallRisk'), bed: get('bed'), sort: get('sort'), order: get('order'), page: get('page') };
   const { data, loading, error, reload } = useFetch(
     () => residentsApi.list(query),
-    [debouncedQ, query.status, query.fallRisk, query.sort, query.order, query.page],
+    [debouncedQ, query.status, query.fallRisk, query.bed, query.sort, query.order, query.page],
   );
 
   const setParam = useCallback((key, value) => {
@@ -39,7 +39,7 @@ export default function ResidentsPage() {
     }, { replace: true });
   }, [setParams]);
 
-  const hasFilters = q || get('status') || get('fallRisk');
+  const hasFilters = q || get('status') || get('fallRisk') || get('bed');
   const rows = data?.data ?? [];
 
   return (
@@ -50,7 +50,7 @@ export default function ResidentsPage() {
       </div>
 
       <div className="toolbar card">
-        <input className="input search" type="search" placeholder="Tìm theo tên, mã hoặc phòng…" aria-label="Tìm kiếm"
+        <input className="input search" type="search" placeholder="Tìm theo tên, mã hoặc giường…" aria-label="Tìm kiếm"
           value={q} onChange={(e) => setParam('q', e.target.value)} />
         <select className="input" aria-label="Lọc theo tình trạng" value={get('status')} onChange={(e) => setParam('status', e.target.value)}>
           <option value="">Tất cả (trừ lưu trữ)</option>
@@ -61,6 +61,9 @@ export default function ResidentsPage() {
           <option value="">Mọi nguy cơ té ngã</option>
           {options(FALL_RISK).map((o) => <option key={o.value} value={o.value}>Nguy cơ {o.label.toLowerCase()}</option>)}
         </select>
+        <label className="checkbox">
+          <input type="checkbox" checked={get('bed') === 'none'} onChange={(e) => setParam('bed', e.target.checked ? 'none' : '')} /> Chưa xếp giường
+        </label>
         <select className="input" aria-label="Sắp xếp" value={`${get('sort')}:${get('order')}`}
           onChange={(e) => { const [s, o] = e.target.value.split(':'); setParams((p) => { const n = new URLSearchParams(p); n.set('sort', s); n.set('order', o); n.delete('page'); return n; }, { replace: true }); }}>
           {Object.entries(ROOM_SORT_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -81,7 +84,7 @@ export default function ResidentsPage() {
         <div className={loading ? 'is-refreshing' : undefined}>
           <table className="table responsive-table">
             <thead>
-              <tr><th>Mã</th><th>Họ tên</th><th>Tuổi</th><th>Phòng</th><th>Ngày nhập viện</th><th>Nguy cơ té ngã</th><th>Tình trạng</th></tr>
+              <tr><th>Mã</th><th>Họ tên</th><th>Tuổi</th><th>Giường</th><th>Ngày nhập viện</th><th>Nguy cơ té ngã</th><th>Tình trạng</th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (
@@ -91,7 +94,7 @@ export default function ResidentsPage() {
                   <td data-label="Mã">{r.residentCode}</td>
                   <td data-label="Họ tên"><span className="name-cell"><Avatar name={r.fullName} src={r.photoUrl} size="sm" /><strong>{r.fullName}</strong></span></td>
                   <td data-label="Tuổi">{r.age}</td>
-                  <td data-label="Phòng">{r.room || '—'}</td>
+                  <td data-label="Giường">{r.bedCode || <span className="muted">Chưa xếp</span>}</td>
                   <td data-label="Ngày nhập viện">{formatDate(r.admissionDate)}</td>
                   <td data-label="Nguy cơ té ngã"><Badge value={r.fallRisk} label={FALL_RISK[r.fallRisk]} /></td>
                   <td data-label="Tình trạng"><Badge value={r.status} label={STATUS[r.status]} /></td>

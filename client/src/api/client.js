@@ -9,7 +9,7 @@ export class ApiError extends Error {
 
   /** Field errors as { fieldName: message } for forms. */
   get fieldErrors() {
-    return Object.fromEntries(this.details.map((d) => [d.field, d.message]));
+    return Array.isArray(this.details) ? Object.fromEntries(this.details.map((d) => [d.field, d.message])) : {};
   }
 }
 
