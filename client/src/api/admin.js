@@ -5,6 +5,8 @@ const qs = (p) => { const s = new URLSearchParams(Object.entries(p).filter(([, v
 
 export const adminApi = {
   listUsers: (params = {}) => api.get(`/users${qs(params)}`).then(d),
+  /** Relative accounts only; open to Admin and Office for linking. */
+  listRelativeAccounts: (params = {}) => api.get(`/users/relatives${qs(params)}`).then(d),
   createUser: (body) => api.post('/users', body).then(d),
   updateUser: (id, body) => api.patch(`/users/${id}`, body).then(d),
   resendInvite: (id) => api.post(`/users/${id}/resend-invite`).then(d),

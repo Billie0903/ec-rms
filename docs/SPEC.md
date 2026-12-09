@@ -2,7 +2,7 @@
 
 Elderly Center Resident Management System. This document is the source of truth for scope. Anything not listed here is out of scope for the 3-week build and goes in [Later](#9-later-after-the-course-demo).
 
-- **Users:** center staff (Admin, Operator) and residents' relatives.
+- **Users:** center staff (Admin, Office, Head nurse, Pharmacist, Nurse) and residents' relatives.
 - **Goal:** staff keep each resident's care record in one place; each relative sees only their own family member's information.
 - **Stack:** React (Vite) + React Router · Node.js + Express · MySQL (managed with phpMyAdmin).
 - **Interface language:** Vietnamese (code, API and docs in English).
@@ -12,25 +12,28 @@ Elderly Center Resident Management System. This document is the source of truth 
 
 ## 1. Roles and permissions
 
-| | Admin | Operator | Relative |
-|---|---|---|---|
-| Log in / log out | ✓ | ✓ | ✓ (after activating the invite) |
-| View all residents (list, search, filter, sort) | ✓ | ✓ | ✗ |
-| Create / edit residents and their records | ✓ | ✓ | ✗ |
-| Archive a resident | ✓ directly, with a reason | Request only, Admin approves | ✗ |
-| Approve / reject archive requests | ✓ | ✗ | ✗ |
-| Create staff and relative accounts, send invites | ✓ | ✗ | ✗ |
-| Link a relative to a resident, set access level | ✓ | ✗ | ✗ |
-| Promote a user to Admin / create an Admin | ✓ | ✗ | ✗ |
-| Disable an account | ✓ (never the last active Admin) | ✗ | ✗ |
-| View audit log | ✓ | ✗ | ✗ |
-| View their linked resident(s) | – | – | ✓ read-only |
+Updated 9 Dec 2026: six roles replace Admin / Operator / Relative. The permission table in code is `server/src/config/permissions.js` (mirrored in `client/src/utils/permissions.js`).
+
+| | Admin | Office | Head nurse | Pharmacist | Nurse | Relative |
+|---|---|---|---|---|---|---|
+| View resident list and profiles | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| Create / edit resident profiles | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ |
+| View allergies | ✓ | ✓ | ✓ | ✓ | ✓ | full access |
+| Edit medicines, allergies, conditions | ✓ | ✗ | ✓ | ✓ | ✗ | ✗ |
+| View medicines, conditions | ✓ | ✗ | ✓ | ✓ | ✓ | full access |
+| Vitals, care notes, schedule, photos | ✓ | ✗ | ✓ | ✓ | ✓ | full access (read) |
+| Request a resident archive | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| Archive directly / approve requests / restore | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| Link relatives, set access level, send invites | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Manage accounts and roles, audit log | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| View their linked resident(s) | – | – | – | – | – | ✓ read-only |
 
 Rules enforced **on the server** (hiding buttons in React is not enough):
 
 1. Every relative request is filtered through `resident_relatives` where `active = 1`. A relative asking for any other resident gets `404 Not Found` (not 403, so IDs can't be probed).
-2. Only Admins can change roles. The last active Admin cannot be demoted or disabled.
-3. An Operator's archive request cannot be approved by the same user. With a single Admin, the Admin archives directly with a mandatory reason. Both paths are written to the audit log.
+2. Only Admins change roles. The last active Admin cannot be demoted or disabled.
+3. The first Admin is the **Owner** (`users.is_owner = 1`): nobody can demote or disable it, and no other Admin can change it. A lost Owner password is reset with `npm run reset-owner-password` on the server, never through the website.
+4. An archive request is never approved by the person who made it. Admins archive directly with a mandatory reason. Both paths are written to the audit log.
 
 ### Relative access levels
 
@@ -66,7 +69,7 @@ Staff accounts use the same invite flow.
 
 Records are never hard-deleted in normal use. "Delete" means **archive**.
 
-1. Operator clicks **Request archive** on a resident and enters a reason.
+1. A staff member (not an Admin) clicks **Request archive** on a resident and enters a reason.
 2. A `deletion_requests` row is created with status `pending` (max one pending request per resident).
 3. Admin sees it on the **Approvals** page and approves or rejects with a note.
 4. On approve, in one transaction: resident `status = 'archived'`, `archived_at` set, request marked `approved`, audit entry written.
@@ -84,15 +87,15 @@ Once a week, staff click **Generate summary** for a resident. The server sends t
 
 | Section | What | Who records | How often |
 |---|---|---|---|
-| Profile | name, date of birth, gender, photo, room, admission date, status, mobility, fall risk, diet, cognitive status, usual doctor and hospital | Operator | at admission, then on change |
-| Allergies | allergen, type (drug / food / other), reaction, severity | Operator | on change |
-| Health conditions | condition, since when, notes | Operator | on change |
-| Medications | name, dose, route, times of day, instructions, start/end, prescriber | Operator | on change |
-| Medication log *(stretch)* | given / missed / refused for each dose | Operator | each dose |
-| Vital signs | blood pressure, pulse, temperature, SpO2, weight, blood sugar | Operator | daily (weight weekly) |
-| Care notes | category (daily, health, incident, activity), note, visible to family? | Operator | daily, incidents right away |
-| Schedule | activities, appointments, therapy, visits | Operator | as planned |
-| Weekly summary | short text for the family | Operator (AI draft) | weekly |
+| Profile | name, date of birth, gender, photo, room, admission date, status, mobility, fall risk, diet, cognitive status, usual doctor and hospital | Office, Head nurse | at admission, then on change |
+| Allergies | allergen, type (drug / food / other), reaction, severity | Pharmacist, Head nurse | on change |
+| Health conditions | condition, since when, notes | Pharmacist, Head nurse | on change |
+| Medications | name, dose, route, times of day, instructions, start/end, prescriber | Pharmacist, Head nurse | on change |
+| Medication log *(stretch)* | given / missed / refused for each dose | Nurse | each dose |
+| Vital signs | blood pressure, pulse, temperature, SpO2, weight, blood sugar | Nurse | daily (weight weekly) |
+| Care notes | category (daily, health, incident, activity), note, visible to family? | Nurse | daily, incidents right away |
+| Schedule | activities, appointments, therapy, visits | Nurse | as planned |
+| Weekly summary | short text for the family | Nurse (AI draft) | weekly |
 
 ---
 
@@ -103,10 +106,10 @@ Once a week, staff click **Generate summary** for a resident. The server sends t
 | `/login` | Login | all |
 | `/activate/:token` | Set password and accept privacy notice (registration) | invited users |
 | `/` | Redirects by role: staff go to `/residents`, relatives go to `/family` | all |
-| `/residents` | Resident list: search by name or code, filter by status and fall risk, sort by name, room or admission date, pagination | Admin, Operator |
-| `/residents/new` | Create resident (validated form) | Admin, Operator |
-| `/residents/:id` | Resident detail with tabs: Profile · Allergies and conditions · Medications · Vitals · Care notes · Schedule · Summaries · Relatives | Admin, Operator |
-| `/residents/:id/edit` | Edit resident | Admin, Operator |
+| `/residents` | Resident list: search by name or code, filter by status and fall risk, sort by name, room or admission date, pagination | All staff |
+| `/residents/new` | Create resident (validated form) | Admin, Office, Head nurse |
+| `/residents/:id` | Resident detail with tabs: Profile · Allergies and conditions · Medications · Vitals · Care notes · Schedule · Summaries · Relatives | All staff (Office sees no medical tabs) |
+| `/residents/:id/edit` | Edit resident | Admin, Office, Head nurse |
 | `/family` | My family member(s): cards (list view) | Relative |
 | `/family/:residentId` | Read-only detail (tabs limited by access level) | Relative |
 | `/admin/users` | Staff and relative accounts: create, invite, change role, promote to Admin, disable | Admin |
@@ -144,7 +147,7 @@ Auth: JWT in an **httpOnly, Secure, SameSite=Lax cookie** (not localStorage). Pa
 | POST | `/residents` | staff | Create |
 | GET | `/residents/:id` | staff | Detail |
 | PUT | `/residents/:id` | staff | Update |
-| POST | `/residents/:id/archive-requests` | Operator | Request archive |
+| POST | `/residents/:id/archive-requests` | Office, Head nurse, Pharmacist, Nurse | Request archive |
 | POST | `/residents/:id/archive` | Admin | Archive directly (reason required) |
 | POST | `/residents/:id/restore` | Admin | Restore from archive |
 | GET/POST | `/residents/:id/allergies` | staff | List / add |
@@ -200,7 +203,7 @@ The same rules are written once as schemas (Zod on the server, mirrored in React
 
 | Requirement | Where it's met |
 |---|---|
-| At least two user roles | Admin, Operator, Relative (§1) |
+| At least two user roles | Admin, Office, Head nurse, Pharmacist, Nurse, Relative (§1) |
 | Register, login, logout, hashed passwords | Invite activation as registration, `/auth/*`, bcrypt (§2.1, §5) |
 | Core CRUD | Residents and their records (§5) |
 | List and detail views | `/residents`, `/residents/:id`, `/family`, `/family/:id` (§4) |

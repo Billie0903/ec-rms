@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { optionalText } from './common.js';
+import { ROLES } from '../config/permissions.js';
 
-// Keep in sync with client/src/validation/admin.js
-export const ROLES = ['admin', 'operator', 'relative'];
+export { ROLES };
 const VN_PHONE = /^(0|\+84)(3|5|7|8|9)\d{8}$/;
 
 export const phoneRule = z.preprocess((v) => (typeof v === 'string' ? v.replace(/[\s.-]/g, '') : v),
@@ -18,6 +18,7 @@ export const createUserSchema = z.object({ ...newUserFields, role: z.enum(ROLES,
 
 export const updateUserSchema = z.object({
   fullName: newUserFields.fullName.optional(),
+  email: newUserFields.email.optional(),
   phone: phoneRule,
   role: z.enum(ROLES).optional(),
   status: z.enum(['active', 'disabled', 'invited']).optional(),

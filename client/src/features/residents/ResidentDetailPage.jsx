@@ -17,16 +17,18 @@ import ScheduleTab from './ScheduleTab.jsx';
 import RelativesTab from './RelativesTab.jsx';
 import PhotosTab from './PhotosTab.jsx';
 import ProfilePhoto from './ProfilePhoto.jsx';
+import { can } from '../../utils/permissions.js';
 
-const TABS = [
-  { key: 'profile', label: 'Hồ sơ' },
-  { key: 'health', label: 'Dị ứng & bệnh lý' },
-  { key: 'medications', label: 'Thuốc' },
-  { key: 'vitals', label: 'Chỉ số sức khỏe' },
-  { key: 'notes', label: 'Ghi chú chăm sóc' },
-  { key: 'schedule', label: 'Lịch' },
-  { key: 'photos', label: 'Ảnh gửi gia đình' },
-  { key: 'relatives', label: 'Người thân' },
+/** Each tab shows only for roles that may read it (Office sees no medical records). */
+const ALL_TABS = [
+  { key: 'profile', label: 'Hồ sơ', permission: 'residents.read' },
+  { key: 'health', label: 'Dị ứng & bệnh lý', permission: 'allergies.read' },
+  { key: 'medications', label: 'Thuốc', permission: 'medications.read' },
+  { key: 'vitals', label: 'Chỉ số sức khỏe', permission: 'care.read' },
+  { key: 'notes', label: 'Ghi chú chăm sóc', permission: 'care.read' },
+  { key: 'schedule', label: 'Lịch', permission: 'care.read' },
+  { key: 'photos', label: 'Ảnh gửi gia đình', permission: 'photos.read' },
+  { key: 'relatives', label: 'Người thân', permission: 'relatives.read' },
 ];
 
 export default function ResidentDetailPage() {
@@ -34,6 +36,7 @@ export default function ResidentDetailPage() {
   const { user } = useAuth();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
+  const TABS = ALL_TABS.filter((t) => can(user, t.permission));
   const tab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'profile';
   const [dialog, setDialog] = useState(null); // 'request' | 'archive' | null
 
@@ -47,8 +50,8 @@ export default function ResidentDetailPage() {
   }
 
   const archived = r.status === 'archived';
-  const isAdmin = user.role === 'admin';
-  const isOperator = user.role === 'operator';
+  const isAdmin = can(user, 'residents.archive');
+  const canRequestArchive = can(user, 'archive.request');
 
   async function restore() {
     try {
@@ -65,7 +68,7 @@ export default function ResidentDetailPage() {
 
       <div className="page-header">
         <div className="resident-heading">
-          <ProfilePhoto resident={r} readOnly={archived} onChange={(updated) => setData({ ...r, ...updated })} />
+          <ProfilePhoto resident={r} readOnly={archived || !can(user, 'photos.write')} onChange={(updated) => setData({ ...r, ...updated })} />
           <div>
             <h1>{r.fullName}</h1>
             <p className="muted">
@@ -75,8 +78,8 @@ export default function ResidentDetailPage() {
           </div>
         </div>
         <div className="header-actions">
-          {!archived && <Link to={`/residents/${id}/edit`} className="btn btn-secondary">Sửa hồ sơ</Link>}
-          {!archived && isOperator && !r.pendingArchiveRequest && (
+          {!archived && can(user, 'residents.write') && <Link to={`/residents/${id}/edit`} className="btn btn-secondary">Sửa hồ sơ</Link>}
+          {!archived && canRequestArchive && !r.pendingArchiveRequest && (
             <button className="btn btn-danger-outline" onClick={() => setDialog('request')}>Yêu cầu lưu trữ</button>
           )}
           {!archived && isAdmin && <button className="btn btn-danger-outline" onClick={() => setDialog('archive')}>Lưu trữ hồ sơ</button>}
@@ -104,13 +107,13 @@ export default function ResidentDetailPage() {
 
       <div role="tabpanel">
         {tab === 'profile' && <ProfileTab r={r} />}
-        {tab === 'health' && <HealthTab residentId={id} readOnly={archived} />}
-        {tab === 'medications' && <MedicationsTab residentId={id} readOnly={archived} />}
-        {tab === 'vitals' && <VitalsTab residentId={id} readOnly={archived} />}
-        {tab === 'notes' && <CareNotesTab residentId={id} readOnly={archived} />}
-        {tab === 'schedule' && <ScheduleTab residentId={id} readOnly={archived} />}
-        {tab === 'photos' && <PhotosTab residentId={id} readOnly={archived} />}
-        {tab === 'relatives' && <RelativesTab residentId={id} residentName={r.fullName} readOnly={archived} />}
+        {tab === 'health' && <HealthTab residentId={id} readOnly={archived || !can(user, 'allergies.write')} showConditions={can(user, 'conditions.read')} />}
+        {tab === 'medications' && <MedicationsTab residentId={id} readOnly={archived || !can(user, 'medications.write')} />}
+        {tab === 'vitals' && <VitalsTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
+        {tab === 'notes' && <CareNotesTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
+        {tab === 'schedule' && <ScheduleTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
+        {tab === 'photos' && <PhotosTab residentId={id} readOnly={archived || !can(user, 'photos.write')} />}
+        {tab === 'relatives' && <RelativesTab residentId={id} residentName={r.fullName} readOnly={archived || !can(user, 'relatives.write')} />}
       </div>
 
       <ReasonDialog

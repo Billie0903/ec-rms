@@ -29,16 +29,22 @@ The sample data is fake. Every demo account's password is `Demo@1234`:
 
 | Email | Role |
 |---|---|
-| `admin@ecrms.test` | Admin |
-| `operator1@ecrms.test` | Operator |
+| `admin@ecrms.test` | Admin, the locked Owner account |
+| `office@ecrms.test` | Office: admissions, profiles, relatives; no medical records |
+| `headnurse@ecrms.test` | Head nurse |
+| `pharmacist@ecrms.test` | Pharmacist: edits medicines and allergies |
+| `nurse@ecrms.test` | Nurse |
 | `lan.nguyen@ecrms.test` | Relative (full access) |
 | `hoa.le@ecrms.test` | Relative (basic access) |
-
 | `minh.tran@ecrms.test` | Relative: sees photo updates of Trần Thị Bình, but not of Trần Văn Cường (no photo consent) |
 
 The relative `tuan.pham@ecrms.test` is not activated yet. Open `http://localhost:5173/activate/demo-invite-token-for-tuan-pham-0001` to try the registration (activation) flow. Re-import `seed.sql` to reset. `seed.sql` imports with phpMyAdmin's default settings (foreign key checks on).
 
-**Upgrading an existing database:** the photo feature added the `photo_updates` table, `residents.photo_file` and `resident_relatives.photo_consent`. Import `schema.sql` and `seed.sql` again (this resets the demo data).
+`admin2@ecrms.test` is a placeholder second Admin with no password: the Owner can change its email on the **Accounts** page and send it an activation link. Who may do what is set in one place: `server/src/config/permissions.js`.
+
+**Upgrading an existing database without losing data:** run `database/migrations/001-roles-and-owner.sql` once (phpMyAdmin → Import). It turns Operator accounts into Nurse, marks the oldest Admin as Owner and adds the placeholder second Admin. If the Owner password is ever lost, run `npm run reset-owner-password` in `server/` on the machine that hosts the app.
+
+**Older upgrades:** the photo feature added the `photo_updates` table, `residents.photo_file` and `resident_relatives.photo_consent`. Import `schema.sql` and `seed.sql` again (this resets the demo data).
 
 ## 2. Backend (`server/`)
 

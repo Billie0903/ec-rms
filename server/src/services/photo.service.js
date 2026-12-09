@@ -7,7 +7,7 @@ import * as audit from './audit.service.js';
 import { assertEditableResident, assertResident } from './health.service.js';
 import { deleteImage, filePath, saveImage } from './image.service.js';
 
-const STAFF = ['admin', 'operator'];
+import { can } from '../config/permissions.js';
 const withUrl = ({ fileName, ...p }) => ({ ...p, url: photoUpdateUrl(p.id) }); // eslint-disable-line no-unused-vars
 
 // ---------- Profile photo ----------
@@ -92,7 +92,7 @@ export async function updatesForRelative(residentId, link) {
 // 404 rather than 403 everywhere, so nobody can probe which photos exist.
 
 export async function residentPhotoPath(residentId, user) {
-  if (!STAFF.includes(user.role)) {
+  if (!can(user.role, 'residents.read')) {
     const link = await relativeModel.findActiveLink(residentId, user.id);
     if (!link) throw ApiError.notFound();
   }
@@ -104,7 +104,8 @@ export async function residentPhotoPath(residentId, user) {
 export async function photoUpdatePath(id, user) {
   const p = await photos.findById(id);
   if (!p) throw ApiError.notFound();
-  if (!STAFF.includes(user.role)) {
+  if (can(user.role, 'residents.read') && !can(user.role, 'photos.read')) throw ApiError.notFound(); // Office
+  if (!can(user.role, 'photos.read')) {
     const link = await relativeModel.findActiveLink(p.residentId, user.id);
     if (!link || link.accessLevel !== 'full' || !link.photoConsent) throw ApiError.notFound();
   }

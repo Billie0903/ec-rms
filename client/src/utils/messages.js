@@ -13,4 +13,12 @@ export function errorMessage(err, overrides = {}) {
   return overrides[err?.code] || BY_CODE[err?.code] || err?.message || BY_CODE.INTERNAL_ERROR;
 }
 
-export const ROLE_LABELS = { admin: 'Quản trị viên', operator: 'Nhân viên', relative: 'Người thân' };
+export const ROLE_LABELS = {
+  admin: 'Quản trị viên',
+  office: 'Văn phòng',
+  head_nurse: 'Điều dưỡng trưởng',
+  pharmacist: 'Dược sĩ',
+  nurse: 'Điều dưỡng',
+  relative: 'Người thân',
+};
+export const OWNER_LABEL = 'Chủ sở hữu';

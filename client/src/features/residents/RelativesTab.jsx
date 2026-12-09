@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { adminApi } from '../../api/admin.js';
-import { useAuth } from '../../hooks/useAuth.jsx';
 import { useFetch } from '../../hooks/useFetch.js';
 import { useToast } from '../../hooks/useToast.jsx';
 import { Badge } from '../../components/Badge.jsx';
@@ -12,11 +11,10 @@ import { ACCESS_LEVEL, ACCOUNT_STATUS, formatDate, options } from '../../utils/l
 import { errorMessage } from '../../utils/messages.js';
 import { validateLink } from '../../validation/admin.js';
 
-/** Who may see this resident's information. Staff can view; only Admins change links. */
+/** Who may see this resident's information. Staff can view; Admin and Office change links (readOnly otherwise). */
 export default function RelativesTab({ residentId, residentName, readOnly }) {
-  const { user } = useAuth();
   const toast = useToast();
-  const isAdmin = user.role === 'admin' && !readOnly;
+  const isAdmin = !readOnly; // true for Admin and Office on an active resident
   const { data, loading, error, reload } = useFetch(() => adminApi.listRelatives(residentId), [residentId]);
   const [adding, setAdding] = useState(false);
   const [invite, setInvite] = useState(null);
@@ -101,7 +99,7 @@ function AddRelativeModal({ open, residentId, residentName, linkedIds, onClose, 
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { data: relatives } = useFetch(() => (open ? adminApi.listUsers({ role: 'relative' }) : Promise.resolve([])), [open]);
+  const { data: relatives } = useFetch(() => (open ? adminApi.listRelativeAccounts() : Promise.resolve([])), [open]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const field = (k) => ({ name: k, value: form[k], error: errors[k], onChange: set(k) });

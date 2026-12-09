@@ -15,8 +15,11 @@ Demo accounts (password `Demo@1234`):
 
 | Email | Role | What to try |
 |---|---|---|
-| `admin@ecrms.test` | Admin | Everything, plus approvals, accounts and the audit log |
-| `operator1@ecrms.test` | Operator | Resident records, care notes, vitals |
+| `admin@ecrms.test` | Admin (Owner) | Everything, plus approvals, accounts and the audit log |
+| `office@ecrms.test` | Office | Admit residents, link relatives; no medical tabs |
+| `headnurse@ecrms.test` | Head nurse | Care records, medicines, allergies |
+| `pharmacist@ecrms.test` | Pharmacist | Medicines and allergies, plus care records |
+| `nurse@ecrms.test` | Nurse | Vitals, care notes, schedule, photos; medicines read-only |
 | `lan.nguyen@ecrms.test` | Relative (full access) | Family view with health details |
 | `hoa.le@ecrms.test` | Relative (basic access) | Family view with summary and schedule only |
 
