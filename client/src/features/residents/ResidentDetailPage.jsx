@@ -117,7 +117,8 @@ export default function ResidentDetailPage() {
       <div role="tabpanel">
         {tab === 'profile' && <ProfileTab r={r} />}
         {tab === 'health' && <HealthTab residentId={id} readOnly={archived || !can(user, 'allergies.write')} showConditions={can(user, 'conditions.read')} />}
-        {tab === 'medications' && <MedicationsTab residentId={id} readOnly={archived || !can(user, 'medications.write')} />}
+        {tab === 'medications' && <MedicationsTab residentId={id} readOnly={archived || !can(user, 'medications.write')}
+          showDoses={r.status === 'active' && can(user, 'doses.read')} canRecordDoses={can(user, 'doses.record')} />}
         {tab === 'vitals' && <VitalsTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
         {tab === 'notes' && <CareNotesTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
         {tab === 'schedule' && <ScheduleTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}

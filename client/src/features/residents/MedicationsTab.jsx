@@ -8,11 +8,13 @@ import { Alert, EmptyState, ErrorState, Loading } from '../../components/StateVi
 import { ROUTE, formatDate, options } from '../../utils/labels.js';
 import { validateMedication } from '../../validation/care.js';
 import { errorMessage } from '../../utils/messages.js';
+import { dosesApi } from '../../api/doses.js';
+import DoseList from '../doses/DoseList.jsx';
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const BLANK = { name: '', dosage: '', route: 'oral', timesOfDay: ['08:00'], instructions: '', startDate: TODAY, endDate: '', prescribedBy: '' };
 
-export default function MedicationsTab({ residentId, readOnly }) {
+export default function MedicationsTab({ residentId, readOnly, showDoses, canRecordDoses }) {
   const toast = useToast();
   const [showStopped, setShowStopped] = useState(false);
   const { data, loading, error, reload } = useFetch(() => careApi.listMedications(residentId, showStopped), [residentId, showStopped]);
@@ -26,6 +28,8 @@ export default function MedicationsTab({ residentId, readOnly }) {
   }
 
   return (
+    <>
+    {showDoses && <TodayDoses residentId={residentId} canRecord={canRecordDoses} medsVersion={data} />}
     <div className="card">
       <div className="section-header">
         <h2>Thuốc đang dùng</h2>
@@ -98,6 +102,25 @@ export default function MedicationsTab({ residentId, readOnly }) {
           ))}
         </ul>
       )}
+    </div>
+    </>
+  );
+}
+
+/** Today's doses for this resident, recorded the same way as on "Thuốc hôm nay". */
+function TodayDoses({ residentId, canRecord, medsVersion }) {
+  const { data, loading, error, reload } = useFetch(() => dosesApi.forResident(residentId), [residentId, medsVersion]);
+  if (loading && !data) return <div className="card"><Loading /></div>;
+  if (error) return <div className="card"><ErrorState message={errorMessage(error)} onRetry={reload} /></div>;
+  if (!data.doses.length) return null;
+  const s = data.summary;
+  return (
+    <div className="card">
+      <div className="section-header">
+        <h2>Liều hôm nay</h2>
+        <span className="muted small">{s.given + s.refused + s.missed}/{s.total} liều đã ghi</span>
+      </div>
+      <DoseList day={data} canRecord={canRecord} showResident={false} onChange={reload} />
     </div>
   );
 }

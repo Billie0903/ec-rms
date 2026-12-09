@@ -28,6 +28,8 @@ export const PERMISSIONS = {
   'conditions.write': MEDICINE_EDITORS,
   'medications.read': CLINICAL_ROLES,
   'medications.write': MEDICINE_EDITORS,
+  'doses.read': CLINICAL_ROLES,
+  'doses.record': CLINICAL_ROLES,
   'care.read': CLINICAL_ROLES,
   'care.write': CLINICAL_ROLES,
   'care.delete': ['admin'],

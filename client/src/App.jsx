@@ -16,6 +16,7 @@ import FamilyResidentPage from './features/family/FamilyResidentPage.jsx';
 import NotFoundPage from './features/NotFoundPage.jsx';
 import RoomsPage from './features/rooms/RoomsPage.jsx';
 import AssignmentsPage from './features/assignments/AssignmentsPage.jsx';
+import DosesPage from './features/doses/DosesPage.jsx';
 import { PERMISSIONS } from './utils/permissions.js';
 
 export default function App() {
@@ -42,6 +43,10 @@ export default function App() {
 
               <Route element={<RequireAuth roles={PERMISSIONS['rooms.read']} />}>
                 <Route path="/rooms" element={<RoomsPage />} />
+              </Route>
+
+              <Route element={<RequireAuth roles={PERMISSIONS['doses.read']} />}>
+                <Route path="/doses" element={<DosesPage />} />
               </Route>
 
               <Route element={<RequireAuth roles={PERMISSIONS['assignments.manage']} />}>

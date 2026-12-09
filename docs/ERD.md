@@ -14,6 +14,8 @@ erDiagram
     residents ||--o{ allergies : has
     residents ||--o{ health_conditions : has
     residents ||--o{ medications : takes
+    medications ||--o{ medication_administrations : "dose recorded"
+    users ||--o{ medication_administrations : records
     residents ||--o{ vital_signs : "measured"
     residents ||--o{ care_notes : "noted"
     residents ||--o{ schedules : "scheduled"
@@ -117,6 +119,15 @@ erDiagram
         date end_date
         varchar prescribed_by
         bool active
+    }
+    medication_administrations {
+        int id PK
+        int medication_id FK
+        datetime scheduled_for "day + time of the dose; unique per medicine"
+        enum status "given, refused, missed"
+        varchar note "required unless given"
+        int recorded_by FK
+        datetime recorded_at
     }
     vital_signs {
         int id PK

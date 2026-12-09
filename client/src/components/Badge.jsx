@@ -3,6 +3,7 @@ const TONES = {
   low: 'green', medium: 'amber', high: 'red',
   mild: 'gray', moderate: 'amber', severe: 'red',
   pending: 'amber', approved: 'green', rejected: 'red', cancelled: 'gray',
+  given: 'green', refused: 'red', missed: 'amber',
 };
 
 export function Badge({ value, label }) {

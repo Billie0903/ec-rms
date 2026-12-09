@@ -60,3 +60,5 @@ export const initials = (name) => name.split(' ').slice(-2).map((w) => w[0]).joi
 export const ROOM_TYPE = { vip: 'VIP', standard: 'Tiêu chuẩn', special_care: 'Chăm sóc đặc biệt' };
 export const BED_STATUS = { free: 'Trống', occupied: 'Có người', out_of_service: 'Ngừng sử dụng' };
 export const PLACEMENT_END = { moved: 'Chuyển giường', discharged: 'Xuất viện', deceased: 'Qua đời', archived: 'Lưu trữ hồ sơ' };
+
+export const DOSE_STATUS = { given: 'Đã cho uống', refused: 'Từ chối', missed: 'Bỏ lỡ' };

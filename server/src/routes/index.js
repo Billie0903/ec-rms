@@ -9,6 +9,7 @@ import { careNoteRoutes, medicationRoutes, residentCareRoutes, scheduleRoutes } 
 import { residentSummaryRoutes, summaryRoutes } from './summary.routes.js';
 import { bedRoutes, residentPlacementRoutes, roomRoutes, settingsRoutes } from './room.routes.js';
 import { assignmentRoutes, residentNurseRoutes, roomNurseRoutes } from './assignment.routes.js';
+import { doseRoutes, medicationDoseRoutes, residentDoseRoutes } from './dose.routes.js';
 
 const router = Router();
 
@@ -22,6 +23,7 @@ router.use('/resident-relatives', linkRoutes);
 router.use('/users', userRoutes);
 router.use('/audit-logs', auditRoutes);
 router.use('/family', familyRoutes);
+router.use('/medications', medicationDoseRoutes);
 router.use('/medications', medicationRoutes);
 router.use('/care-notes', careNoteRoutes);
 router.use('/schedules', scheduleRoutes);
@@ -37,6 +39,8 @@ router.use('/rooms', roomNurseRoutes);
 router.use('/rooms', roomRoutes);
 router.use('/residents', residentNurseRoutes);
 router.use('/assignments', assignmentRoutes);
+router.use('/residents', residentDoseRoutes);
+router.use('/doses', doseRoutes);
 router.use('/beds', bedRoutes);
 router.use('/settings', settingsRoutes);
 
