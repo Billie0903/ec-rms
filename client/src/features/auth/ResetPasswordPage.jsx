@@ -69,7 +69,6 @@ export default function ResetPasswordPage() {
         <h1>Đặt lại mật khẩu</h1>
         <p>Xin chào <strong>{info.fullName}</strong>, hãy chọn mật khẩu mới.</p>
         <Alert>{formError}</Alert>
-        {/* Teammate piece: swap these two fields for <PasswordInput> (show/hide button). See docs/TEAM_GUIDE.md. */}
         <PasswordInput label="Mật khẩu mới" autoComplete="new-password" hint="Ít nhất 8 ký tự, gồm cả chữ và số."
           value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} />
         <PasswordInput label="Nhập lại mật khẩu" autoComplete="new-password"
