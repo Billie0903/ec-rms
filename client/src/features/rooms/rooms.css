@@ -46,3 +46,9 @@
 .room-badge-vip { background: #fdf1d8; color: #8a5a00; }
 .room-badge-standard { background: #eceeec; color: #4a524d; }
 .room-badge-special_care { background: #e6eefb; color: #2453a0; }
+
+/* Resident bed history */
+.bed-history { margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+.bed-history h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+.bed-history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.bed-history li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }

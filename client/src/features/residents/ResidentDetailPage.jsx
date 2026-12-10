@@ -18,6 +18,7 @@ import RelativesTab from './RelativesTab.jsx';
 import PhotosTab from './PhotosTab.jsx';
 import ProfilePhoto from './ProfilePhoto.jsx';
 import PlacementModal from '../rooms/PlacementModal.jsx';
+import BedHistory from './BedHistory.jsx';
 import { can } from '../../utils/permissions.js';
 
 /** Each tab shows only for roles that may read it (Office sees no medical records). */
@@ -180,7 +181,7 @@ function ProfileTab({ r }) {
           <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
         ))}
       </dl>
-      {/* Teammate piece: <BedHistory residentId={r.id} /> goes here. See docs/TEAM_GUIDE.md. */}
+      <BedHistory residentId={r.id} />
     </div>
   );
 }
