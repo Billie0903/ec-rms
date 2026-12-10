@@ -7,6 +7,7 @@ import { Pagination } from '../../components/Pagination.jsx';
 import { EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx';
 import { NOTIFICATION_KIND, formatDate } from '../../utils/labels.js';
 import { errorMessage } from '../../utils/messages.js';
+import { timeAgo } from './timeAgo.js';
 import './notifications.css';
 
 /** A relative's notifications: news from the center about the people they are linked to. */
@@ -60,8 +61,7 @@ export default function NotificationsPage() {
                   <span className="notification-main">
                     <span className="notification-meta">
                       <span className={`pill ${n.kind === 'urgent' ? 'pill-red' : 'pill-gray'}`}>{NOTIFICATION_KIND[n.kind]}</span>
-                      {/* Teammate piece: show "5 phút trước" with timeAgo(n.createdAt). See docs/TEAM_GUIDE.md. */}
-                      <span className="muted small">{formatDate(n.createdAt, true)}</span>
+                      <span className="muted small" title={formatDate(n.createdAt, true)}>{timeAgo(n.createdAt)}</span>
                       {!n.readAt && <span className="sr-only">Chưa đọc</span>}
                     </span>
                     <strong className="notification-title">{n.title}</strong>

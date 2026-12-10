@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { NOTIFICATIONS_CHANGED, notificationsApi } from '../../api/family.js';
+import { formatBadgeCount } from './formatBadgeCount.js';
 import './notifications.css';
 
 const POLL_MS = 60_000;
@@ -33,8 +34,7 @@ export function NotificationBell() {
   return (
     <Link to="/notifications" className="bell" aria-label={label} title={label}>
       <BellIcon />
-      {/* Teammate piece: show "9+" when there are more than 9 unread, with formatBadgeCount(). See docs/TEAM_GUIDE.md. */}
-      {unread > 0 && <span className="bell-count">{unread}</span>}
+      {unread > 0 && <span className="bell-count">{formatBadgeCount(unread)}</span>}
     </Link>
   );
 }

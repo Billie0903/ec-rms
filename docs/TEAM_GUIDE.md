@@ -127,14 +127,7 @@ Lecturer questions for this part:
 - **What if someone forgets their password?** With an email: "Quên mật khẩu?" emails a one-time link valid 60 minutes. Without an email: the center checks who is calling, then sends a reset link by Zalo. The page answers the same either way, so nobody can test which accounts exist.
 - **What happens to other devices after a reset?** They are signed out: each session records when it started, and the server refuses sessions older than the last password change.
 
-## Week 3 pieces: notifications
-
-Two more small pieces, with guides and tested code in the shared folder `teammate-notifications/`. The code marks the spots with a `Teammate piece` comment.
-
-| Piece | Branch | Where it goes |
-|---|---|---|
-| Bell count shows `9+` (`formatBadgeCount`) | `feature/bell-count` | `client/src/features/notifications/NotificationBell.jsx` |
-| "5 phút trước" times (`timeAgo`) | `feature/time-ago` | `client/src/features/notifications/NotificationsPage.jsx` |
+## Week 3: notifications
 
 Lecturer questions for this part:
 
