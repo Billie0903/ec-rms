@@ -10,6 +10,7 @@ import { residentSummaryRoutes, summaryRoutes } from './summary.routes.js';
 import { bedRoutes, residentPlacementRoutes, roomRoutes, settingsRoutes } from './room.routes.js';
 import { assignmentRoutes, residentNurseRoutes, roomNurseRoutes } from './assignment.routes.js';
 import { doseRoutes, medicationDoseRoutes, residentDoseRoutes } from './dose.routes.js';
+import { notificationRoutes, residentFamilyRoutes } from './family.routes.js';
 
 const router = Router();
 
@@ -43,5 +44,7 @@ router.use('/residents', residentDoseRoutes);
 router.use('/doses', doseRoutes);
 router.use('/beds', bedRoutes);
 router.use('/settings', settingsRoutes);
+router.use('/residents', residentFamilyRoutes);
+router.use('/notifications', notificationRoutes);
 
 export default router;

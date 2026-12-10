@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { residentsApi } from '../../api/residents.js';
 import { useAuth } from '../../hooks/useAuth.jsx';
@@ -19,6 +19,7 @@ import PhotosTab from './PhotosTab.jsx';
 import ProfilePhoto from './ProfilePhoto.jsx';
 import PlacementModal from '../rooms/PlacementModal.jsx';
 import BedHistory from './BedHistory.jsx';
+import FamilyContactTab from './FamilyContactTab.jsx';
 import { can } from '../../utils/permissions.js';
 
 /** Each tab shows only for roles that may read it (Office sees no medical records). */
@@ -31,6 +32,7 @@ const ALL_TABS = [
   { key: 'schedule', label: 'Lịch', permission: 'care.read' },
   { key: 'photos', label: 'Ảnh gửi gia đình', permission: 'photos.read' },
   { key: 'relatives', label: 'Người thân', permission: 'relatives.read' },
+  { key: 'family', label: 'Liên lạc gia đình', permission: 'calls.read' },
 ];
 
 export default function ResidentDetailPage() {
@@ -43,6 +45,8 @@ export default function ResidentDetailPage() {
   const [dialog, setDialog] = useState(null); // 'request' | 'archive' | 'placement' | null
 
   const { data: r, loading, error, reload, setData } = useFetch(() => residentsApi.get(id), [id]);
+  // On a narrow screen the tab row scrolls: keep the open tab in view (e.g. "Liên lạc gia đình").
+  useEffect(() => { document.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [tab, r]);
 
   if (loading && !r) return <Loading />;
   if (error) {
@@ -124,6 +128,7 @@ export default function ResidentDetailPage() {
         {tab === 'notes' && <CareNotesTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
         {tab === 'schedule' && <ScheduleTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
         {tab === 'photos' && <PhotosTab residentId={id} readOnly={archived || !can(user, 'photos.write')} />}
+        {tab === 'family' && <FamilyContactTab residentId={id} readOnly={archived} prompt={params.get('call')} />}
         {tab === 'relatives' && <RelativesTab residentId={id} residentName={r.fullName} readOnly={archived || !can(user, 'relatives.write')} />}
       </div>
 

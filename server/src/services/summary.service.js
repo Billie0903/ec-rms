@@ -2,6 +2,7 @@ import { withTransaction } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
 import * as summaryModel from '../models/summary.model.js';
 import * as audit from './audit.service.js';
+import { summaryPublished } from './notification.service.js';
 
 async function assertResidentExists(residentId) {
   if (!(await summaryModel.residentExists(residentId))) {
@@ -20,7 +21,7 @@ export async function createForResident(residentId, actorId, { weekStart, conten
     throw ApiError.conflict('A weekly summary already exists for this week.');
   }
 
-  return withTransaction(async (conn) => {
+  const created = await withTransaction(async (conn) => {
     const id = await summaryModel.create(
       { residentId, weekStart, content, source: 'staff', publish, publishedBy: actorId },
       conn,
@@ -38,13 +39,15 @@ export async function createForResident(residentId, actorId, { weekStart, conten
     );
     return summaryModel.findById(id, conn);
   });
+  if (publish) await summaryPublished(residentId);
+  return created;
 }
 
 export async function updateSummary(summaryId, actorId, { content, publish }, ip) {
   const existing = await summaryModel.findById(summaryId);
   if (!existing) throw ApiError.notFound('Weekly summary not found.');
 
-  return withTransaction(async (conn) => {
+  const saved = await withTransaction(async (conn) => {
     await summaryModel.updateById(summaryId, { content, publish, publishedBy: actorId }, conn);
     const updated = await summaryModel.findById(summaryId, conn);
     const action = publish === true && !existing.published_at ? 'summary.publish' : 'summary.update';
@@ -62,4 +65,7 @@ export async function updateSummary(summaryId, actorId, { content, publish }, ip
     );
     return updated;
   });
+  // Published for the first time: tell the family (bell only, no email).
+  if (publish === true && !existing.published_at) await summaryPublished(existing.resident_id);
+  return saved;
 }

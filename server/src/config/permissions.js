@@ -43,6 +43,11 @@ export const PERMISSIONS = {
   'assignments.manage': ['admin', 'head_nurse'],
   'relatives.read': STAFF_ROLES,
   'relatives.write': ['admin', 'office'],
+  // Keeping families informed: any staff member can phone a family and log it;
+  // writing to families is for the people who manage the residents.
+  'calls.read': STAFF_ROLES,
+  'calls.log': STAFF_ROLES,
+  'family.notify': ['admin', 'office', 'head_nurse'],
   'users.manage': ['admin'],
   'audit.read': ['admin'],
   'family.read': ['relative'],

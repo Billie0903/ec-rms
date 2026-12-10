@@ -1,0 +1,36 @@
+/* Bell in the top bar */
+.bell {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 999px; color: var(--text);
+}
+.bell:hover { background: var(--bg); }
+.bell-count {
+  position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--danger); color: #fff; font-size: 0.7rem; font-weight: 700;
+  line-height: 18px; text-align: center;
+}
+
+/* Notifications page */
+.notification-list { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.notification {
+  width: 100%; display: flex; gap: 0.75rem; align-items: flex-start; text-align: left; font: inherit; color: inherit;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; cursor: pointer;
+}
+.notification:hover { border-color: var(--primary); }
+.notification.unread { background: var(--primary-soft); border-color: #bcdccb; }
+.notification.unread.kind-urgent { background: var(--danger-soft); border-color: #f2c4c0; }
+.notification-dot { flex: 0 0 10px; height: 10px; margin-top: 0.4rem; border-radius: 999px; }
+.notification.unread .notification-dot { background: var(--primary); }
+.notification.unread.kind-urgent .notification-dot { background: var(--danger); }
+.notification-main { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.notification-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.notification-title { font-size: 1.02rem; }
+.notification-body { color: var(--muted); white-space: pre-wrap; }
+
+/* Phones: with the bell added the top bar gets crowded, so keep each item on one line. */
+@media (max-width: 640px) {
+  .topbar { gap: 0.25rem; padding: 0 0.5rem; }
+  .topbar-user { gap: 0.15rem; }
+  .topbar-user .badge { display: none; }
+  .topbar-user .btn-link { white-space: nowrap; padding: 0.25rem 0.35rem; font-size: 0.9rem; }
+}
