@@ -8,7 +8,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed:photos": "node scripts/seed-photos.js",
-    "test": "node --experimental-test-module-mocks --test",
+    "test": "node --experimental-test-module-mocks --import ./tests/setup.js --test",
     "reset-owner-password": "node scripts/reset-owner-password.js"
   },
   "engines": {

@@ -2,8 +2,10 @@
 
 MySQL 8, InnoDB, `utf8mb4`. The runnable schema is [`database/schema.sql`](../database/schema.sql).
 
-**Main entities:** `users`, `residents`, `resident_relatives`, plus the resident's records: `allergies`, `health_conditions`, `medications`, `vital_signs`, `care_notes`, `schedules`, `weekly_summaries`, `photo_updates`, `notifications` (with `notification_recipients`), `family_calls`.
-**Workflow and technical tables:** `deletion_requests`, `account_invites`, `audit_logs`.
+**Main entities:** `users`, `residents`, `resident_relatives`, `rooms`, `beds`, `bed_assignments`, plus the resident's records: `allergies`, `health_conditions`, `medications`, `medication_administrations`, `vital_signs`, `care_notes`, `schedules`, `weekly_summaries`, `photo_updates`, `notifications` (with `notification_recipients`), `family_calls`.
+**Workflow and technical tables:** `deletion_requests`, `account_invites`, `audit_logs`, `settings`.
+
+22 tables in all. Images of the diagram below: [erd-overview.png](erd-overview.png) (tables and relationships only, for slides) and [erd.png](erd.png) (every column).
 
 ```mermaid
 erDiagram

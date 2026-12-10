@@ -236,7 +236,7 @@ The same rules are written once as schemas (Zod on the server, mirrored in React
 | Register, login, logout, hashed passwords | Invite activation as registration, `/auth/*`, bcrypt (§2.1, §5) |
 | Core CRUD | Residents and their records (§5) |
 | List and detail views | `/residents`, `/residents/:id`, `/family`, `/family/:id` (§4) |
-| Search plus filter or sort | `q`, `status`, `fallRisk`, `sort` on the resident list (§4, §5) |
+| Search plus filter or sort | `q`, `status`, `fallRisk`, `sort` on the resident list; filters on rooms, doses, audit log, notifications (§4, §5) |
 | Access control | Role middleware and relative link filter (§1) |
 | Frontend and backend validation | Shared rules (§6) |
 | Loading, empty, error, success states | Every data screen (§4) |
@@ -245,14 +245,14 @@ The same rules are written once as schemas (Zod on the server, mirrored in React
 | Routes / controllers / services / models | `server/` layout (§10) |
 | Central error handling, consistent responses | Error middleware, response shape (§5) |
 | Secrets in `.env`, not committed | `.gitignore`, `.env.example` |
-| At least 3 main tables with PK/FK | 10 main tables + 3 workflow tables (see [ERD](ERD.md)) |
+| At least 3 main tables with PK/FK | 18 main tables + 4 workflow tables, all with PK/FK (see [ERD](ERD.md)) |
 | No unnecessary redundancy | Normalized schema (see ERD notes) |
 | Sample data | `database/seed.sql` |
 | Git with branches, every member commits | Feature branches and PRs; see §11 |
-| README: install, `.env`, run | README (week 3) |
-| ERD | [docs/ERD.md](ERD.md) |
-| Bonus: AI feature | Weekly summary (§2.3) |
-| Bonus: public deploy | Subdomain of the center's site (week 3) |
+| README: install, `.env`, run | [README](../README.md): database, backend, frontend, tests |
+| ERD | [docs/ERD.md](ERD.md), images [erd-overview.png](erd-overview.png) and [erd.png](erd.png) |
+| Bonus: AI feature | Planned: AI draft of the weekly summary (§2.3) |
+| Bonus: public deploy | Planned: subdomain of the center's site |
 
 ---
 

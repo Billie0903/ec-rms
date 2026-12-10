@@ -9,7 +9,7 @@ A web app for an elderly care center to manage residents' care records, with a p
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 20 or newer (22.3 or newer to run the server tests)
 - MySQL 8 (or MariaDB 10.6+), managed with phpMyAdmin or the `mysql` command line
 
 ## 1. Database
@@ -38,7 +38,7 @@ The sample data is fake. Every demo account's password is `Demo@1234`:
 | `hoa.le@ecrms.test` | Relative (basic access) |
 | `minh.tran@ecrms.test` | Relative: sees photo updates of Trần Thị Bình, but not of Trần Văn Cường (no photo consent) |
 
-The relative `Đặng Văn Hùng` signs in with the phone number `0987 000 011` only (no email). The relative `tuan.pham@ecrms.test` is not activated yet. Open `http://localhost:5173/activate/demo-invite-token-for-tuan-pham-0001` to try the registration (activation) flow. Re-import `seed.sql` to reset. `seed.sql` imports with phpMyAdmin's default settings (foreign key checks on).
+Everyone can also sign in with their phone number instead of the email (for example Lan: `0912 000 004`). The relative `Đặng Văn Hùng` signs in with the phone number `0987 000 011` only (no email). The relative `tuan.pham@ecrms.test` is not activated yet. Open `http://localhost:5173/activate/demo-invite-token-for-tuan-pham-0001` to try the registration (activation) flow. Re-import `seed.sql` to reset. `seed.sql` imports with phpMyAdmin's default settings (foreign key checks on).
 
 `admin2@ecrms.test` is a placeholder second Admin with no password: the Owner can change its email on the **Accounts** page and send it an activation link. Who may do what is set in one place: `server/src/config/permissions.js`.
 
@@ -70,8 +70,8 @@ npm run dev                 # http://localhost:4000, check http://localhost:4000
 | `CENTER_PHONE` | The center's phone, shown on "Quên mật khẩu?" to people with no email |
 | `CENTER_TZ` | The center's time zone (default `Asia/Ho_Chi_Minh`). Decides which day a dose belongs to and sets the database clock for the app's connections |
 | `UPLOAD_DIR` | Folder for uploaded photos (default `uploads`, i.e. `server/uploads`). On a real server put it **outside** `public_html`: photos are only served through the logged-in `/api/files/...` endpoints |
-| `SMTP_*` | Mail server for sending activation links (optional in development) |
-| `ANTHROPIC_API_KEY` | For AI weekly summaries (optional) |
+| `SMTP_*` | Mail server for activation links, password reset links and "you have a new notification" emails. Optional in development: without it, links are printed in the server console |
+| `ANTHROPIC_API_KEY` | Reserved for the planned AI weekly summary draft. Not used yet, leave it empty |
 
 `.env` is ignored by Git. Never commit real passwords or secrets.
 
@@ -87,10 +87,24 @@ In development, Vite forwards `/api` requests to `http://localhost:4000`, so sta
 
 ## Photos
 
-- **Profile photo:** Operators and Admins add, replace or remove it from the photo in the resident page header. It shows on the resident list and in the family view.
+- **Profile photo:** clinical staff and Admins add, replace or remove it from the photo in the resident page header. It shows on the resident list and in the family view.
 - **Photo updates** (tab *Ảnh gửi gia đình*): staff post a photo with a caption, about once a week (the tab reminds them when the last photo is over a week old). The poster or an Admin can edit the caption or delete it.
-- **Who sees photo updates:** only relatives with *full* access **and** photo consent on their link. Admins turn consent on or off in the *Người thân* tab. Every change is in the audit log.
+- **Who sees photo updates:** only relatives with *full* access **and** photo consent on their link. Admin and Office turn consent on or off in the *Người thân* tab. Every change is in the audit log.
 - Uploads: JPG, PNG or WebP up to 10 MB. The server resizes them (profile 480×480, updates max 1600 px), saves them as JPEG and drops EXIF/GPS data.
+
+## Keeping families informed
+
+- **Emergencies:** staff phone the family from the resident's *Liên lạc gia đình* tab (emergency contacts first) and log each call. Setting a resident to *hospital* opens that tab and sends the family a "please call the center" notification. A death is never announced by the app.
+- **Notifications:** relatives see a bell with the unread count. Admin, Office and Head nurse can send a notification; weekly summaries and new photos add one automatically. Emails and the "Sao chép gửi Zalo" text never include health details.
+
+## 4. Tests
+
+```bash
+cd server && npm test       # API rules: permissions, sign-in, rooms, doses, notifications (node:test)
+cd client && npm test       # form validation and small helpers
+```
+
+The server tests mock the database, so MySQL does not need to be running.
 
 ## Project structure
 
@@ -98,7 +112,7 @@ In development, Vite forwards `/api` requests to `http://localhost:4000`, so sta
 client/     React app (features/, components/, hooks/, routes/, api/, validation/)
 server/     Express API (routes → controllers → services → models, plus middlewares/ and validators/)
 database/   schema.sql, seed.sql and sample-photos/ (fake demo images)
-docs/       Spec and ERD
+docs/       Spec, ERD (with erd.png and erd-overview.png) and the team guide
 ```
 
 ## Git workflow
