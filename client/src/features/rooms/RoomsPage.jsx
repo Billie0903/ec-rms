@@ -8,6 +8,8 @@ import { GENDER, ROOM_TYPE, options } from '../../utils/labels.js';
 import { errorMessage } from '../../utils/messages.js';
 import { can } from '../../utils/permissions.js';
 import RoomFormModal from './RoomFormModal.jsx';
+import RoomLegend from './RoomLegend.jsx';
+import RoomTypeBadge from './RoomTypeBadge.jsx';
 import SettingsModal from './SettingsModal.jsx';
 import { groupRooms } from './groupRooms.js';
 import './rooms.css';
@@ -61,7 +63,7 @@ export default function RoomsPage() {
         <label className="checkbox">
           <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} /> Chỉ phòng còn giường trống
         </label>
-        {/* Teammate piece: the colour key (RoomLegend) goes here. See docs/TEAM_GUIDE.md. */}
+        <RoomLegend />
       </div>
 
       {visible.length === 0 ? (
@@ -105,8 +107,7 @@ export function RoomCard({ room, onEdit }) {
       <header className="room-card-header">
         <div>
           <h3>{room.code}</h3>
-          {/* Teammate piece: replace this text with <RoomTypeBadge type={room.roomType} />. */}
-          <span className="muted room-type">{ROOM_TYPE[room.roomType]}</span>
+          <RoomTypeBadge type={room.roomType} />
           {room.name && <span className="muted"> · {room.name}</span>}
         </div>
         <div className="room-card-side">
