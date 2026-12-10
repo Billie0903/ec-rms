@@ -3,6 +3,7 @@ import { photoUpdateUrl } from '../utils/photoUrls.js';
 import * as photos from '../models/photo.model.js';
 import * as relativeModel from '../models/relative.model.js';
 import * as residentModel from '../models/resident.model.js';
+import { photosPosted } from './notification.service.js';
 import * as audit from './audit.service.js';
 import { assertEditableResident, assertResident } from './health.service.js';
 import { deleteImage, filePath, saveImage } from './image.service.js';
@@ -55,6 +56,7 @@ export async function createUpdate(residentId, file, caption, actor, ip) {
     throw err;
   }
   await audit.record({ actorId: actor.id, action: 'photo_update.create', entityType: 'photo_update', entityId: id, after: { residentId: Number(residentId) }, ip });
+  await photosPosted(residentId);
   return withUrl(await photos.findById(id));
 }
 

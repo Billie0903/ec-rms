@@ -31,12 +31,14 @@ export default function ResidentFormPage() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [savedStatus, setSavedStatus] = useState(null);
 
   useEffect(() => {
     if (!isEdit) return;
     residentsApi.get(id)
       .then((r) => {
         setForm(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, r[k] ?? ''])));
+        setSavedStatus(r.status);
         setLoadState({ loading: false, error: r.status === 'archived' ? 'Hồ sơ đã lưu trữ. Khôi phục hồ sơ trước khi chỉnh sửa.' : null });
       })
       .catch((err) => setLoadState({ loading: false, error: errorMessage(err) }));
@@ -63,7 +65,9 @@ export default function ResidentFormPage() {
     try {
       const saved = isEdit ? await residentsApi.update(id, form) : await residentsApi.create(form);
       toast(isEdit ? 'Đã lưu thay đổi.' : `Đã thêm ${saved.fullName} (${saved.residentCode}).`);
-      navigate(`/residents/${saved.id}`);
+      // Sent to hospital or passed away: open the family tab and ask staff to phone the family.
+      const callFamily = isEdit && ['hospital', 'deceased'].includes(saved.status) && saved.status !== savedStatus;
+      navigate(callFamily ? `/residents/${saved.id}?tab=family&call=${saved.status}` : `/residents/${saved.id}`);
     } catch (err) {
       if (err.code === 'VALIDATION_ERROR') setErrors(err.fieldErrors);
       setFormError(errorMessage(err));
@@ -91,7 +95,7 @@ export default function ResidentFormPage() {
             <FormField type="date" label="Ngày sinh" required max={TODAY} {...field('dateOfBirth')} />
             <FormField type="date" label="Ngày nhập viện" required max={TODAY} {...field('admissionDate')} />
             {isEdit && <FormField as="select" label="Tình trạng" options={EDITABLE_STATUS}
-              hint="Xuất viện hoặc qua đời sẽ trả lại giường. Nằm viện vẫn giữ giường." {...field('status')} />}
+              hint="Xuất viện hoặc qua đời sẽ trả lại giường. Nằm viện vẫn giữ giường và gửi thông báo “vui lòng gọi trung tâm” cho gia đình." {...field('status')} />}
           </div>
         </fieldset>
 

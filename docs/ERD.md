@@ -2,7 +2,7 @@
 
 MySQL 8, InnoDB, `utf8mb4`. The runnable schema is [`database/schema.sql`](../database/schema.sql).
 
-**Main entities:** `users`, `residents`, `resident_relatives`, plus the resident's records: `allergies`, `health_conditions`, `medications`, `vital_signs`, `care_notes`, `schedules`, `weekly_summaries`, `photo_updates`.
+**Main entities:** `users`, `residents`, `resident_relatives`, plus the resident's records: `allergies`, `health_conditions`, `medications`, `vital_signs`, `care_notes`, `schedules`, `weekly_summaries`, `photo_updates`, `notifications` (with `notification_recipients`), `family_calls`.
 **Workflow and technical tables:** `deletion_requests`, `account_invites`, `audit_logs`.
 
 ```mermaid
@@ -23,6 +23,11 @@ erDiagram
     residents ||--o{ deletion_requests : "archive requested"
     residents ||--o{ photo_updates : "photographed"
     users ||--o{ photo_updates : posts
+    residents ||--o{ notifications : "family told about"
+    notifications ||--o{ notification_recipients : "sent to"
+    users ||--o{ notification_recipients : "receives / reads"
+    residents ||--o{ family_calls : "family phoned about"
+    users ||--o{ family_calls : "called / was called"
 
     users ||--o{ deletion_requests : "requests / reviews"
     users ||--o{ care_notes : writes
@@ -130,6 +135,34 @@ erDiagram
         varchar note "required unless given"
         int recorded_by FK
         datetime recorded_at
+    }
+    notifications {
+        int id PK
+        int resident_id FK
+        enum kind "urgent, update, summary, photos"
+        varchar title "never a diagnosis, medicine or vital sign"
+        varchar body "shown only in the app"
+        enum audience "all, full"
+        int created_by FK "NULL = automatic"
+        datetime created_at
+    }
+    notification_recipients {
+        int notification_id PK, FK
+        int user_id PK, FK
+        datetime read_at
+        datetime emailed_at
+    }
+    family_calls {
+        int id PK
+        int resident_id FK
+        int relative_user_id FK "NULL for a number with no account"
+        varchar contact_name
+        varchar phone "number actually dialled"
+        enum reason "hospital, fall, health_change, death, routine, other"
+        enum outcome "reached, no_answer, busy, wrong_number, left_message"
+        varchar note
+        int called_by FK
+        datetime called_at
     }
     vital_signs {
         int id PK

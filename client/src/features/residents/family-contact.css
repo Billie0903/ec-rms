@@ -1,0 +1,26 @@
+/* Staff "Liên lạc gia đình" tab */
+.family-contact { display: flex; flex-direction: column; gap: 1rem; }
+.contact-list { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.contact-card {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;
+  padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 8px;
+}
+.contact-tags { display: flex; gap: 0.35rem; margin-top: 0.3rem; }
+.contact-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.phone-link { font-variant-numeric: tabular-nums; text-decoration: none; }
+.subheading { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
+.call-form h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+.outcome-choices { border: none; padding: 0; margin: 0.5rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.outcome-choices legend { font-weight: 600; margin-bottom: 0.4rem; padding: 0; }
+.outcome-choices .choice {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 0.9rem;
+  border: 1px solid var(--border); border-radius: 999px; cursor: pointer; background: #fff;
+}
+.outcome-choices .choice.selected { border-color: var(--primary); background: var(--primary-soft); }
+.outcome-choices .field-error { flex-basis: 100%; }
+.field-note { align-self: end; margin: 0 0 0.5rem; }
+@media (max-width: 640px) {
+  .contact-actions { width: 100%; }
+  .contact-actions .btn { flex: 1; }
+}
+.family-contact .row-actions { align-items: center; }

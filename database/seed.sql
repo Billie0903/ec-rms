@@ -24,6 +24,7 @@ SET time_zone = '+07:00';
 -- Clear old demo data, children first, so this works with foreign key checks ON
 -- (phpMyAdmin's default). DELETE instead of TRUNCATE: TRUNCATE is refused on a
 -- table that other tables reference, even when it is empty.
+DELETE FROM family_calls; DELETE FROM notification_recipients; DELETE FROM notifications;
 DELETE FROM medication_administrations; DELETE FROM bed_assignments; DELETE FROM beds; DELETE FROM rooms; DELETE FROM settings;
 DELETE FROM photo_updates; DELETE FROM audit_logs; DELETE FROM deletion_requests; DELETE FROM weekly_summaries;
 DELETE FROM schedules; DELETE FROM care_notes; DELETE FROM vital_signs; DELETE FROM medications;
@@ -231,6 +232,25 @@ INSERT INTO photo_updates (resident_id, file_name, caption, posted_by, created_a
   (1, 'sample-exercise.jpg','Buổi tập thể dục nhẹ sáng thứ Hai. Cụ tập đủ 20 phút.', 2, NOW() - INTERVAL 1 DAY),
   (2, 'sample-music.jpg',   'Cụ Bình hát một bài trong buổi sinh hoạt karaoke chiều nay.', 3, NOW() - INTERVAL 2 DAY),
   (3, 'sample-flowers.jpg', 'Hoa gia đình gửi đã được cắm trong phòng cụ Cường.', 3, NOW() - INTERVAL 20 DAY);
+
+-- Keeping families informed. Cụ Cường (3) went to hospital two days ago: the
+-- head nurse phoned his son Minh (no answer, then reached) and the app left Minh
+-- a "please call the center" notification. Lan has an unread summary and new photos.
+INSERT INTO family_calls (resident_id, relative_user_id, contact_name, phone, reason, outcome, note, called_by, called_at) VALUES
+  (3, 5, 'Trần Đức Minh', '0912000005', 'hospital', 'no_answer', NULL, 2, NOW() - INTERVAL 2 DAY - INTERVAL 20 MINUTE),
+  (3, 5, 'Trần Đức Minh', '0912000005', 'hospital', 'reached', 'Anh Minh sẽ vào Bệnh viện 115 trong buổi sáng.', 2, NOW() - INTERVAL 2 DAY),
+  (1, 4, 'Nguyễn Thị Lan', '0912000004', 'routine', 'reached', 'Hẹn lịch thăm Chủ nhật.', 9, NOW() - INTERVAL 6 DAY);
+
+INSERT INTO notifications (id, resident_id, kind, title, body, audience, created_by, created_at) VALUES
+  (1, 3, 'urgent',  'Có thông tin quan trọng về cụ Trần Văn Cường', 'Vui lòng gọi trung tâm để biết thêm chi tiết.', 'all', NULL, NOW() - INTERVAL 2 DAY),
+  (2, 1, 'summary', 'Có bản tóm tắt tuần mới về cụ Nguyễn Văn An', NULL, 'all', NULL, NOW() - INTERVAL 2 DAY),
+  (3, 4, 'summary', 'Có bản tóm tắt tuần mới về cụ Lê Thị Dung', NULL, 'all', NULL, NOW() - INTERVAL 2 DAY),
+  (4, 1, 'photos',  'Có ảnh mới của cụ Nguyễn Văn An', NULL, 'full', NULL, NOW() - INTERVAL 1 DAY),
+  (5, 1, 'update',  'Lịch thăm dịp Tết', 'Trung tâm đón gia đình thăm từ 8:00 đến 17:00 hằng ngày trong dịp Tết. Gia đình đón cụ về nhà vui lòng báo trước 3 ngày.', 'all', 9, NOW() - INTERVAL 5 HOUR);
+
+INSERT INTO notification_recipients (notification_id, user_id, read_at) VALUES
+  (1, 5, NOW() - INTERVAL 2 DAY + INTERVAL 1 HOUR),
+  (2, 4, NULL), (3, 6, NOW() - INTERVAL 1 DAY), (4, 4, NULL), (5, 4, NULL);
 
 INSERT INTO deletion_requests (resident_id, requested_by, reason, status, created_at) VALUES
   (8, 2, 'Cụ Kim đã xuất viện về ở với gia đình hơn 1 năm, đề nghị lưu trữ hồ sơ.', 'pending', NOW() - INTERVAL 1 DAY);

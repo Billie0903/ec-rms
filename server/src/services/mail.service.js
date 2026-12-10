@@ -53,3 +53,26 @@ export async function sendResetEmail({ to, fullName, link }) {
     return { sent: false };
   }
 }
+
+/**
+ * Tell a relative there is something new, without saying what: an email preview or
+ * lock screen is not private. Urgent ones ask them to phone the center.
+ */
+export async function sendNotificationEmail({ to, fullName, urgent }) {
+  const phone = env.centerPhone ? ` theo số ${env.centerPhone}` : '';
+  const subject = urgent ? 'Trung tâm cần liên hệ với gia đình' : 'Bạn có thông báo mới từ trung tâm';
+  const text = urgent
+    ? `Xin chào ${fullName},\n\nTrung tâm có thông tin quan trọng về người thân của bạn. Vui lòng gọi trung tâm${phone} sớm nhất có thể.\n\nBạn cũng có thể đăng nhập để xem thông báo: ${env.clientUrl}/notifications`
+    : `Xin chào ${fullName},\n\nTrung tâm vừa gửi cho bạn một thông báo mới. Vui lòng đăng nhập để xem: ${env.clientUrl}/notifications`;
+  if (!transporter) {
+    console.log(`[mail disabled] Notification email for ${to}: ${subject}`);
+    return { sent: false };
+  }
+  try {
+    await transporter.sendMail({ from: env.smtp.from, to, subject, text });
+    return { sent: true };
+  } catch (err) {
+    console.error('Failed to send notification email:', err.message);
+    return { sent: false };
+  }
+}

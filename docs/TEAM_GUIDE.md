@@ -126,3 +126,19 @@ Lecturer questions for this part:
 - **Can people sign in with a phone number?** Yes. The login field takes an email or a Vietnamese mobile number in any form (`0912 345 678`, `+84912345678`); the server stores numbers as `0912345678`, so each number belongs to one account.
 - **What if someone forgets their password?** With an email: "Quên mật khẩu?" emails a one-time link valid 60 minutes. Without an email: the center checks who is calling, then sends a reset link by Zalo. The page answers the same either way, so nobody can test which accounts exist.
 - **What happens to other devices after a reset?** They are signed out: each session records when it started, and the server refuses sessions older than the last password change.
+
+## Week 3 pieces: notifications
+
+Two more small pieces, with guides and tested code in the shared folder `teammate-notifications/`. The code marks the spots with a `Teammate piece` comment.
+
+| Piece | Branch | Where it goes |
+|---|---|---|
+| Bell count shows `9+` (`formatBadgeCount`) | `feature/bell-count` | `client/src/features/notifications/NotificationBell.jsx` |
+| "5 phút trước" times (`timeAgo`) | `feature/time-ago` | `client/src/features/notifications/NotificationsPage.jsx` |
+
+Lecturer questions for this part:
+
+- **How does a family find out about an emergency?** Staff phone them first, emergency contacts first, and log each call. Setting a resident to "hospital" also sends a bell notification and an email that only say "please call the center". A death is never announced by the app.
+- **Why don't the emails say what happened?** An email preview or a phone's lock screen is not private. Details stay inside the app, behind the relative's password.
+- **Do relatives have to keep checking the app?** No. Urgent and staff messages also send an email, routine news waits on the bell, and staff can copy any notification into Zalo.
+

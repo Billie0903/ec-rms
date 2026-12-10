@@ -62,3 +62,7 @@ export const BED_STATUS = { free: 'Trống', occupied: 'Có người', out_of_se
 export const PLACEMENT_END = { moved: 'Chuyển giường', discharged: 'Xuất viện', deceased: 'Qua đời', archived: 'Lưu trữ hồ sơ' };
 
 export const DOSE_STATUS = { given: 'Đã cho uống', refused: 'Từ chối', missed: 'Bỏ lỡ' };
+
+export const CALL_REASON = { hospital: 'Chuyển viện', fall: 'Té ngã', health_change: 'Sức khỏe thay đổi', death: 'Báo tin qua đời', routine: 'Trao đổi thường ngày', other: 'Khác' };
+export const CALL_OUTCOME = { reached: 'Đã nói chuyện', no_answer: 'Không nghe máy', busy: 'Máy bận', wrong_number: 'Sai số', left_message: 'Đã nhắn lại' };
+export const NOTIFICATION_KIND = { urgent: 'Khẩn: mời gọi trung tâm', update: 'Thông báo', summary: 'Tóm tắt tuần', photos: 'Ảnh mới' };

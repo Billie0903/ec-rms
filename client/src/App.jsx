@@ -15,6 +15,7 @@ import FamilyPage from './features/family/FamilyPage.jsx';
 import UsersPage from './features/admin/UsersPage.jsx';
 import AuditPage from './features/admin/AuditPage.jsx';
 import FamilyResidentPage from './features/family/FamilyResidentPage.jsx';
+import NotificationsPage from './features/notifications/NotificationsPage.jsx';
 import NotFoundPage from './features/NotFoundPage.jsx';
 import RoomsPage from './features/rooms/RoomsPage.jsx';
 import AssignmentsPage from './features/assignments/AssignmentsPage.jsx';
@@ -61,6 +62,7 @@ export default function App() {
               <Route element={<RequireAuth roles={['relative']} />}>
                 <Route path="/family" element={<FamilyPage />} />
                 <Route path="/family/:residentId" element={<FamilyResidentPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
               </Route>
 
               <Route element={<RequireAuth roles={['admin']} />}>

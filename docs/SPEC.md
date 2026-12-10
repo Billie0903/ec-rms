@@ -81,6 +81,17 @@ Status changes such as *hospital*, *discharged* or *deceased* are ordinary edits
 
 Once a week, staff click **Generate summary** for a resident. The server sends that week's family-visible notes, vitals and medication info to Claude Haiku 5.5 and saves the draft. Staff review and edit it, then publish it so relatives can see it. Cost estimate: about 6 US cents a month for 30 residents. Without an API key the button is hidden and staff can write the summary by hand.
 
+### 2.4 Keeping families informed (notifications and calls)
+
+No app replaces a phone call in an emergency, so the app records the call and leaves a written trail.
+
+1. **Urgent** (sent to hospital, fall with injury, death, missing): staff phone the family, emergency contacts first, from the resident's **Liên lạc gia đình** tab, and log each call (reached, no answer, busy, wrong number, left a message). Changing a resident's status to *hospital* opens that tab with the prompt "Đã gọi cho người nhà chưa?" and automatically sends relatives with full access or the emergency-contact flag a bell notification and an email that only say "please call the center". A **death is never announced automatically**: staff tell the family in person or by phone first.
+2. **Same day:** Admin, Office or Head nurse write a notification (to all relatives or only those with full access). It shows on the relative's bell; the email only says "you have a new notification, please sign in".
+3. **Routine:** publishing a weekly summary (all relatives) and posting photos (relatives with photo consent; at most one bell every 6 hours) add a bell notification without email.
+4. **Zalo:** each notification has a "Sao chép gửi Zalo" button that copies the title and a sign-in link, never the details.
+
+Titles, emails and Zalo text never contain a diagnosis, medicine name or vital sign. Relatives see only their own notifications; the bell checks for new ones every minute.
+
 ---
 
 ## 3. Data to record and how often
@@ -186,6 +197,13 @@ Auth: JWT in an **httpOnly, Secure, SameSite=Lax cookie** (not localStorage). Pa
 | GET | `/audit-logs?actor=&entity=&from=&to=` | Admin | Audit log |
 | GET | `/family/residents` | Relative | My linked residents |
 | GET | `/family/residents/:id` | Relative | Detail, filtered by access level |
+| GET | `/notifications?page=&unread=` | Anyone signed in | Own notifications (`meta.unread` = unread count) |
+| GET | `/notifications/unread-count` | Anyone signed in | Number for the bell |
+| POST | `/notifications/:id/read`, `/notifications/read-all` | Anyone signed in | Mark own notifications read |
+| GET | `/residents/:id/calls` | Staff | Family contacts (emergency first) and the call log |
+| POST | `/residents/:id/calls` | Staff | Log a call |
+| GET | `/residents/:id/notifications` | Staff | Notifications sent about a resident, with read counts |
+| POST | `/residents/:id/notifications` | Admin, Office, Head nurse | Send a notification to the family |
 
 ---
 

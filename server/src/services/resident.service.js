@@ -4,6 +4,7 @@ import * as residentModel from '../models/resident.model.js';
 import * as requestModel from '../models/deletionRequest.model.js';
 import * as audit from './audit.service.js';
 import { endForLeaving } from './room.service.js';
+import { residentWentToHospital } from './notification.service.js';
 
 const LEAVING_STATUSES = ['discharged', 'deceased'];
 
@@ -29,7 +30,7 @@ export async function create(data, actor, ip) {
 }
 
 export async function update(id, data, actor, ip) {
-  return withTransaction(async (conn) => {
+  const result = await withTransaction(async (conn) => {
     const before = await residentModel.findById(id, conn);
     if (!before) throw ApiError.notFound('Resident not found.');
     if (before.status === 'archived') throw ApiError.conflict('This resident is archived. Restore the record before editing.');
@@ -44,8 +45,14 @@ export async function update(id, data, actor, ip) {
     if (Object.keys(changed.after).length) {
       await audit.record({ actorId: actor.id, action: 'resident.update', entityType: 'resident', entityId: id, before: changed.before, after: changed.after, ip }, conn);
     }
-    return after;
+    return { before, after };
   });
+  // Sent to hospital: the family gets a "please call the center" notification
+  // (staff are asked to phone them as well). A death is never announced automatically.
+  if (result.after.status === 'hospital' && result.before.status !== 'hospital') {
+    await residentWentToHospital(id);
+  }
+  return result.after;
 }
 
 /** Office or clinical staff: ask an Admin to archive. At most one pending request per resident. */

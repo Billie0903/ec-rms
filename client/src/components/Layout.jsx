@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { OWNER_LABEL, ROLE_LABELS } from '../utils/messages.js';
 import { can } from '../utils/permissions.js';
 import { ChangePasswordModal } from './ChangePasswordModal.jsx';
+import { NotificationBell } from '../features/notifications/NotificationBell.jsx';
 
 /** Menu items, each shown only to roles that hold its permission. */
 const NAV = [
@@ -15,6 +16,7 @@ const NAV = [
   { to: '/admin/users', label: 'Tài khoản', permission: 'users.manage' },
   { to: '/admin/audit', label: 'Nhật ký', permission: 'audit.read' },
   { to: '/family', label: 'Người thân của tôi', permission: 'family.read' },
+  { to: '/notifications', label: 'Thông báo', permission: 'family.read' },
 ];
 
 export default function Layout() {
@@ -34,6 +36,7 @@ export default function Layout() {
         <button className="menu-toggle" aria-label="Mở menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>☰</button>
         <span className="brand">EC-RMS</span>
         <div className="topbar-user">
+          {can(user, 'family.read') && <NotificationBell />}
           <span className="user-name">{user.full_name}</span>
           <span className="badge">{user.is_owner ? `${ROLE_LABELS.admin} · ${OWNER_LABEL}` : ROLE_LABELS[user.role]}</span>
           <button type="button" className="btn btn-link" onClick={() => setPasswordModalOpen(true)}>Đổi mật khẩu</button>
