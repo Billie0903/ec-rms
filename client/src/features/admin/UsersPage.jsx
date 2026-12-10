@@ -1,3 +1,4 @@
+import { formatPhone } from '../../utils/formatPhone.js';
 import { useState } from 'react';
 import { adminApi } from '../../api/admin.js';
 import { useAuth } from '../../hooks/useAuth.jsx';
@@ -70,8 +71,7 @@ export default function UsersPage() {
                 <td data-label="Họ tên"><strong>{u.full_name}</strong>{u.id === me.id && <span className="muted"> (bạn)</span>}
                   {u.role === 'relative' && <div className="muted small">{u.linkedResidents} người được liên kết</div>}</td>
                 <td data-label="Email">{u.email || '—'}</td>
-                {/* Teammate piece: show the number as 0912 345 678 with formatPhone(). See docs/TEAM_GUIDE.md. */}
-                <td data-label="Điện thoại">{u.phone || '—'}</td>
+                <td data-label="Điện thoại">{formatPhone(u.phone)}</td>
                 <td data-label="Vai trò">{ROLE_LABELS[u.role]}
                   {u.is_owner ? <div><span className="badge badge-owner" title="Không thể xóa, hạ quyền hoặc khóa">🔒 {OWNER_LABEL}</span></div> : null}</td>
                 <td data-label="Trạng thái"><Badge value={STATUS_TONE[u.status]} label={ACCOUNT_STATUS[u.status]} /></td>
