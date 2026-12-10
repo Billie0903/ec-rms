@@ -111,3 +111,18 @@ Two small screen pieces are left for teammates. Each has a step-by-step guide wi
 |---|---|---|
 | Colour key + room-type badges | `feature/room-legend` | `client/src/features/rooms/RoomsPage.jsx` |
 | Bed history on the resident page | `feature/bed-history` | `client/src/features/residents/ResidentDetailPage.jsx` |
+
+## Week 3 pieces: sign-in
+
+Two more small pieces, with guides and tested code in the shared folder `teammate-signin/`. The code marks the spots with a `Teammate piece` comment.
+
+| Piece | Branch | Where it goes |
+|---|---|---|
+| Show/hide password button (`PasswordInput`) | `feature/password-toggle` | `LoginPage.jsx`, `ResetPasswordPage.jsx` |
+| Phone numbers shown as `0912 345 678` (`formatPhone`) | `feature/format-phone` | `UsersPage.jsx` |
+
+Lecturer questions for this part:
+
+- **Can people sign in with a phone number?** Yes. The login field takes an email or a Vietnamese mobile number in any form (`0912 345 678`, `+84912345678`); the server stores numbers as `0912345678`, so each number belongs to one account.
+- **What if someone forgets their password?** With an email: "Quên mật khẩu?" emails a one-time link valid 60 minutes. Without an email: the center checks who is calling, then sends a reset link by Zalo. The page answers the same either way, so nobody can test which accounts exist.
+- **What happens to other devices after a reset?** They are signed out: each session records when it started, and the server refuses sessions older than the last password change.

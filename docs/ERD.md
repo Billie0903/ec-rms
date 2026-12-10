@@ -37,19 +37,21 @@ erDiagram
     users {
         int id PK
         varchar full_name
-        varchar email UK
-        varchar phone
+        varchar email UK "optional for relatives"
+        varchar phone UK "0xxxxxxxxx; required for relatives"
         varchar password_hash "NULL until activated"
         enum role "admin | office | head_nurse | pharmacist | nurse | relative"
         boolean is_owner "1 = locked Owner, else NULL"
         enum status "invited | active | disabled"
         datetime last_login_at
+        datetime password_changed_at "older sessions signed out"
         datetime created_at
         datetime updated_at
     }
     account_invites {
         int id PK
         int user_id FK
+        enum purpose "activate | reset"
         char token_hash UK "SHA-256, raw token never stored"
         datetime expires_at
         datetime used_at

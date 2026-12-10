@@ -69,7 +69,7 @@ export default function ActivatePage() {
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
         <h1>Kích hoạt tài khoản</h1>
         <p>Xin chào <strong>{invite.fullName}</strong> ({ROLE_LABELS[invite.role]}).</p>
-        <p className="muted">Email đăng nhập: {invite.email}</p>
+        <p className="muted">Đăng nhập bằng: {[invite.phone, invite.email].filter(Boolean).join(' hoặc ')}</p>
 
         <Alert>{formError}</Alert>
 

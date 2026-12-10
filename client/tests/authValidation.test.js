@@ -8,18 +8,24 @@ import {
 
 test('validateLogin: returns empty object for valid payload', () => {
   assert.deepEqual(
-    validateLogin({ email: 'user@example.com', password: 'Password1' }),
+    validateLogin({ identifier: 'user@example.com', password: 'Password1' }),
     {}
   );
   assert.deepEqual(
-    validateLogin({ email: '  user@example.com  ', password: 'Password1' }),
+    validateLogin({ identifier: '  user@example.com  ', password: 'Password1' }),
     {}
   );
 });
 
-test('validateLogin: returns expected field errors for invalid email and empty password', () => {
-  const errors = validateLogin({ email: 'not-an-email', password: '' });
-  assert.equal(errors.email, 'Vui lòng nhập email hợp lệ.');
+test('validateLogin: accepts a phone number written in different ways', () => {
+  for (const identifier of ['0912345678', '0912 345 678', '+84912345678']) {
+    assert.deepEqual(validateLogin({ identifier, password: 'Password1' }), {});
+  }
+});
+
+test('validateLogin: returns expected field errors for an invalid identifier and empty password', () => {
+  const errors = validateLogin({ identifier: 'not-an-email', password: '' });
+  assert.equal(errors.identifier, 'Nhập email hoặc số điện thoại (VD: 0912 345 678).');
   assert.equal(errors.password, 'Vui lòng nhập mật khẩu.');
 });
 

@@ -7,9 +7,10 @@ import { hashToken } from '../utils/tokens.js';
 import * as userModel from '../models/user.model.js';
 import * as inviteModel from '../models/invite.model.js';
 import * as audit from './audit.service.js';
+import { createResetLink, deliverResetLink } from './invite.service.js';
 
 const BCRYPT_COST = 12;
-// Compared against when the email is unknown, so response time doesn't reveal which emails exist.
+// Compared against when the email or phone is unknown, so response time doesn't reveal which emails exist.
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_COST);
 
 export function hashPassword(password) {
@@ -25,12 +26,13 @@ function toPublicUser(user) {
   return rest;
 }
 
-export async function login({ email, password }, ip) {
-  const user = await userModel.findByEmailWithHash(email);
+/** identifier = { email } or { phone }, already parsed by the validator. */
+export async function login({ identifier, password }, ip) {
+  const user = await userModel.findByLoginWithHash(identifier);
   const passwordOk = await bcrypt.compare(password, user?.password_hash || DUMMY_HASH);
 
   if (!user || !passwordOk || !user.password_hash) {
-    throw ApiError.unauthorized('Email or password is incorrect.');
+    throw ApiError.unauthorized('Email, phone number or password is incorrect.');
   }
   if (user.status === 'disabled') {
     throw ApiError.forbidden('This account has been disabled. Please contact the center.');
@@ -46,7 +48,7 @@ export async function login({ email, password }, ip) {
 export async function checkInvite(rawToken) {
   const invite = await inviteModel.findValidByTokenHash(hashToken(rawToken));
   assertInviteUsable(invite);
-  return { fullName: invite.full_name, email: invite.email, role: invite.role };
+  return { fullName: invite.full_name, email: invite.email, phone: invite.phone, role: invite.role };
 }
 
 /** Registration step: set a password with a valid invite token. */
@@ -69,7 +71,7 @@ export async function activate({ token, password }, ip) {
 function assertInviteUsable(invite) {
   if (!invite) throw ApiError.notFound('This activation link is not valid.');
   if (invite.used_at) throw ApiError.gone('This activation link has already been used. Please log in.');
-  if (new Date(invite.expires_at.replace(' ', 'T')) <= new Date()) {
+  if (invite.expired) {
     throw ApiError.gone('This activation link has expired. Please ask the center for a new one.');
   }
   if (invite.user_status === 'disabled') throw ApiError.forbidden('This account has been disabled.');
@@ -97,4 +99,53 @@ export async function changePassword(userId, { currentPassword, newPassword }, i
       conn
     );
   });
+  // Other devices are signed out; this one gets a fresh session.
+  return { token: signToken(user) };
+}
+/**
+ * "Quên mật khẩu?": email a reset link when the account has an email.
+ * The answer is the same whether or not the account exists, so nobody can probe for accounts.
+ * People without an email ask the center, which sends them a link by Zalo (issueResetLink in user.service).
+ */
+export async function forgotPassword({ identifier }, ip) {
+  const user = await userModel.findByLoginWithHash(identifier);
+  if (user && user.status === 'active' && user.email) {
+    const link = await withTransaction(async (conn) => {
+      const l = await createResetLink(user, null, conn);
+      await audit.record({ actorId: user.id, action: 'auth.reset_requested', entityType: 'user', entityId: user.id, ip }, conn);
+      return l;
+    });
+    // Not awaited: a slow mail server would otherwise show that this account exists.
+    deliverResetLink(user, link).catch(() => {});
+  }
+  return { centerPhone: env.centerPhone || null };
+}
+
+/** Look up a reset link without using it (for the reset page). */
+export async function checkReset(rawToken) {
+  const link = await inviteModel.findValidByTokenHash(hashToken(rawToken), undefined, 'reset');
+  assertResetUsable(link);
+  return { fullName: link.full_name };
+}
+
+/** Set a new password from a reset link; signs out every other session and signs in here. */
+export async function resetPassword({ token, password }, ip) {
+  const passwordHash = await hashPassword(password);
+  const user = await withTransaction(async (conn) => {
+    const link = await inviteModel.findValidByTokenHash(hashToken(token), conn, 'reset');
+    assertResetUsable(link);
+    await userModel.updatePasswordHash(link.user_id, passwordHash, conn);
+    await inviteModel.markUsed(link.id, conn);
+    await inviteModel.invalidateForUser(link.user_id, conn, 'reset');
+    await audit.record({ actorId: link.user_id, action: 'auth.reset_password', entityType: 'user', entityId: link.user_id, ip }, conn);
+    return userModel.findById(link.user_id, conn);
+  });
+  return { user, token: signToken(user) };
+}
+
+function assertResetUsable(link) {
+  if (!link) throw ApiError.notFound('This reset link is not valid.');
+  if (link.used_at) throw ApiError.gone('This reset link has already been used.');
+  if (link.expired) throw ApiError.gone('This reset link has expired. Please ask for a new one.');
+  if (link.user_status !== 'active') throw ApiError.forbidden('This account cannot sign in. Please contact the center.');
 }

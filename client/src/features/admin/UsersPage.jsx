@@ -12,6 +12,7 @@ import { Alert, EmptyState, ErrorState, Loading } from '../../components/StateVi
 import { ACCOUNT_STATUS, formatDate, options } from '../../utils/labels.js';
 import { OWNER_LABEL, ROLE_LABELS, errorMessage } from '../../utils/messages.js';
 import { validatePerson } from '../../validation/admin.js';
+import { normalizePhone } from '../../validation/contact.js';
 
 const STATUS_TONE = { invited: 'pending', active: 'approved', disabled: 'rejected' };
 
@@ -25,9 +26,16 @@ export default function UsersPage() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(null);
   const [inviteResult, setInviteResult] = useState(null);
+  const [resetResult, setResetResult] = useState(null);
 
   async function resend(u) {
-    try { setInviteResult({ ...(await adminApi.resendInvite(u.id)), name: u.full_name }); } catch (err) { toast(errorMessage(err), 'error'); }
+    try { setInviteResult({ ...(await adminApi.resendInvite(u.id)), name: u.full_name, hasEmail: Boolean(u.email) }); } catch (err) { toast(errorMessage(err), 'error'); }
+  }
+
+  /** For someone who forgot their password and has no email: the link goes out by Zalo. */
+  async function resetLink(u) {
+    if (!window.confirm(`Tạo đường dẫn đặt lại mật khẩu cho ${u.full_name}? Chỉ gửi sau khi đã xác nhận đúng người (gọi lại số điện thoại của họ).`)) return;
+    try { setResetResult({ ...(await adminApi.resetLink(u.id)), name: u.full_name }); } catch (err) { toast(errorMessage(err), 'error'); }
   }
 
   return (
@@ -61,7 +69,8 @@ export default function UsersPage() {
               <tr key={u.id}>
                 <td data-label="Họ tên"><strong>{u.full_name}</strong>{u.id === me.id && <span className="muted"> (bạn)</span>}
                   {u.role === 'relative' && <div className="muted small">{u.linkedResidents} người được liên kết</div>}</td>
-                <td data-label="Email">{u.email}</td>
+                <td data-label="Email">{u.email || '—'}</td>
+                {/* Teammate piece: show the number as 0912 345 678 with formatPhone(). See docs/TEAM_GUIDE.md. */}
                 <td data-label="Điện thoại">{u.phone || '—'}</td>
                 <td data-label="Vai trò">{ROLE_LABELS[u.role]}
                   {u.is_owner ? <div><span className="badge badge-owner" title="Không thể xóa, hạ quyền hoặc khóa">🔒 {OWNER_LABEL}</span></div> : null}</td>
@@ -71,6 +80,7 @@ export default function UsersPage() {
                   <div className="row-actions">
                     {(!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setEditing(u)}>Sửa</button>}
                     {u.status === 'invited' && <button className="btn btn-link" onClick={() => resend(u)}>Gửi lại link</button>}
+                    {u.status === 'active' && (!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => resetLink(u)}>Đặt lại mật khẩu</button>}
                   </div>
                 </td>
               </tr>
@@ -84,8 +94,12 @@ export default function UsersPage() {
       <EditUserModal user={editing} isSelf={editing?.id === me.id} onClose={() => setEditing(null)}
         onSaved={() => { setEditing(null); toast('Đã cập nhật tài khoản.'); reload(); }} />
       <Modal open={Boolean(inviteResult)} title={`Đường dẫn kích hoạt cho ${inviteResult?.name ?? ''}`} onClose={() => setInviteResult(null)}>
-        {inviteResult && <CopyLink link={inviteResult.activationLink} emailSent={inviteResult.emailSent} />}
+        {inviteResult && <CopyLink link={inviteResult.activationLink} emailSent={inviteResult.emailSent} hasEmail={inviteResult.hasEmail ?? Boolean(inviteResult.user?.email)} />}
         <div className="actions"><button className="btn btn-secondary" onClick={() => setInviteResult(null)}>Xong</button></div>
+      </Modal>
+      <Modal open={Boolean(resetResult)} title={`Đặt lại mật khẩu cho ${resetResult?.name ?? ''}`} onClose={() => setResetResult(null)}>
+        {resetResult && <CopyLink kind="reset" link={resetResult.resetLink} />}
+        <div className="actions"><button className="btn btn-secondary" onClick={() => setResetResult(null)}>Xong</button></div>
       </Modal>
     </section>
   );
@@ -111,20 +125,20 @@ function CreateUserModal({ open, onClose, onCreated }) {
       setForm(blank);
       onCreated(res);
     } catch (err) {
-      if (err.code === 'VALIDATION_ERROR') setErrors(err.fieldErrors);
-      setFormError(errorMessage(err, { CONFLICT: 'Email này đã được dùng cho tài khoản khác.' }));
+      if (err.code === 'VALIDATION_ERROR' || err.code === 'EMAIL_TAKEN' || err.code === 'PHONE_TAKEN') setErrors(err.fieldErrors);
+      setFormError(errorMessage(err));
     } finally { setBusy(false); }
   }
 
   return (
     <Modal open={open} title="Tạo tài khoản" onClose={close}>
       <form onSubmit={submit} noValidate>
-        <p className="muted small">Người dùng sẽ nhận đường dẫn để tự đặt mật khẩu. Để liên kết người thân với người cao tuổi, hãy dùng tab “Người thân” trong hồ sơ.</p>
+        <p className="muted small">Người dùng đăng nhập bằng email hoặc số điện thoại, và nhận đường dẫn để tự đặt mật khẩu. Người thân cần số điện thoại; email là tùy chọn (dùng để tự lấy lại mật khẩu). Để liên kết người thân với người cao tuổi, hãy dùng tab “Người thân” trong hồ sơ.</p>
         <Alert>{formError}</Alert>
         <FormField label="Họ và tên" required {...field('fullName')} />
-        <FormField type="email" label="Email" required {...field('email')} />
-        <FormField type="tel" label="Số điện thoại" {...field('phone')} />
         <FormField as="select" label="Vai trò" required placeholder="Chọn…" options={options(ROLE_LABELS)} {...field('role')} />
+        <FormField type="tel" label="Số điện thoại" required={form.role === 'relative'} placeholder="VD: 0912 345 678" {...field('phone')} />
+        <FormField type="email" label="Email" hint="Tùy chọn với người thân. Có email thì tự lấy lại được mật khẩu." {...field('email')} />
         <div className="actions">
           <button type="button" className="btn btn-secondary" onClick={close}>Hủy</button>
           <button className="btn btn-primary" disabled={busy}>{busy ? 'Đang tạo…' : 'Tạo và lấy đường dẫn'}</button>
@@ -136,20 +150,29 @@ function CreateUserModal({ open, onClose, onCreated }) {
 
 function EditUserModal({ user, isSelf, onClose, onSaved }) {
   const [form, setForm] = useState(null);
+  const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
-  const current = form ?? (user && { fullName: user.full_name, email: user.email, phone: user.phone ?? '', role: user.role, status: user.status });
-  const close = () => { setForm(null); setFormError(''); onClose(); };
+  const current = form ?? (user && { fullName: user.full_name, email: user.email ?? '', phone: user.phone ?? '', role: user.role, status: user.status });
+  const close = () => { setForm(null); setErrors({}); setFormError(''); onClose(); };
 
   async function submit(e) {
     e.preventDefault();
-    const body = { fullName: current.fullName, phone: current.phone };
+    const found = validatePerson(current);
+    setErrors(found); setFormError('');
+    if (Object.keys(found).length) return;
+    const body = { fullName: current.fullName, phone: current.phone, email: current.email.trim() };
     if (!user.is_owner) body.role = current.role;
-    if (user.status === 'invited' && current.email.trim() !== user.email) body.email = current.email.trim();
     if (current.status !== user.status) body.status = current.status;
     if (current.role === 'admin' && user.role !== 'admin' && !window.confirm(`Cấp quyền Quản trị viên cho ${user.full_name}? Quản trị viên có toàn quyền trên hệ thống.`)) return;
+    const contactChanged = body.email !== (user.email ?? '') || (normalizePhone(body.phone) ?? '') !== (user.phone ?? '');
+    if (contactChanged && user.status === 'active'
+      && !window.confirm(`Đổi email hoặc số điện thoại đăng nhập của ${user.full_name}? Hãy chắc chắn đã xác nhận đúng người.`)) return;
     setBusy(true);
-    try { await adminApi.updateUser(user.id, body); setForm(null); onSaved(); } catch (err) { setFormError(errorMessage(err)); } finally { setBusy(false); }
+    try { await adminApi.updateUser(user.id, body); setForm(null); onSaved(); } catch (err) {
+      if (err.fieldErrors) setErrors(err.fieldErrors);
+      setFormError(errorMessage(err));
+    } finally { setBusy(false); }
   }
 
   const set = (k) => (e) => setForm({ ...current, [k]: e.target.value });
@@ -160,11 +183,10 @@ function EditUserModal({ user, isSelf, onClose, onSaved }) {
         <form onSubmit={submit} noValidate>
           <Alert>{formError}</Alert>
           {user.is_owner ? <Alert type="info">Đây là tài khoản {OWNER_LABEL}: không thể xóa, hạ quyền hoặc khóa.</Alert> : null}
-          {user.status === 'invited'
-            ? <FormField type="email" label="Email" value={current.email} onChange={set('email')} hint="Có thể đổi email cho đến khi tài khoản được kích hoạt." />
-            : <p className="muted small">{user.email}</p>}
-          <FormField label="Họ và tên" value={current.fullName} onChange={set('fullName')} />
-          <FormField type="tel" label="Số điện thoại" value={current.phone} onChange={set('phone')} />
+          <FormField label="Họ và tên" value={current.fullName} onChange={set('fullName')} error={errors.fullName} />
+          <FormField type="tel" label="Số điện thoại" required={current.role === 'relative'} value={current.phone} onChange={set('phone')} error={errors.phone} />
+          <FormField type="email" label="Email" value={current.email} onChange={set('email')} error={errors.email}
+            hint="Email và số điện thoại đều dùng để đăng nhập. Mọi thay đổi được ghi vào nhật ký." />
           {!user.is_owner && (
             <FormField as="select" label="Vai trò" options={options(ROLE_LABELS)} value={current.role} onChange={set('role')}
               hint={current.role === 'admin' && user.role !== 'admin' ? 'Người này sẽ có toàn quyền quản trị.' : undefined} />

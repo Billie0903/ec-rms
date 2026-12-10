@@ -18,8 +18,14 @@ export async function authenticate(req, res, next) {
     throw ApiError.unauthorized('Your session has expired. Please log in again.');
   }
 
-  const user = await userModel.findById(payload.sub);
-  if (!user || user.status !== 'active') throw ApiError.unauthorized();
+  const found = await userModel.findForSession(payload.sub);
+  if (!found || found.status !== 'active') throw ApiError.unauthorized();
+  // A password change or reset signs out sessions that started before it.
+  // (2 seconds of slack in case the database and app clocks differ slightly.)
+  const { passwordChangedTs, ...user } = found;
+  if (passwordChangedTs && payload.iat < Math.floor(Number(passwordChangedTs)) - 2) {
+    throw ApiError.unauthorized('Your password was changed. Please log in again.');
+  }
 
   req.user = user;
   next();

@@ -21,7 +21,11 @@ export function errorHandler(err, req, res, next) {
   }
 
   if (err?.code === 'ER_DUP_ENTRY') {
-    err = ApiError.conflict('This record already exists.');
+    const field = /uq_users_email/.test(err.message) ? 'email' : /uq_users_phone/.test(err.message) ? 'phone' : null;
+    err = field
+      ? new ApiError(409, field === 'email' ? 'EMAIL_TAKEN' : 'PHONE_TAKEN', `This ${field === 'email' ? 'email' : 'phone number'} is already used by another account.`,
+        [{ field, message: 'Already used by another account.' }])
+      : ApiError.conflict('This record already exists.');
   }
 
   if (err?.type === 'entity.parse.failed') {

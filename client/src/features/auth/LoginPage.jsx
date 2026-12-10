@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { homePathFor, useAuth } from '../../hooks/useAuth.jsx';
 import { FormField } from '../../components/FormField.jsx';
 import { Alert } from '../../components/StateViews.jsx';
@@ -11,7 +11,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState({ identifier: '', password: '' });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -27,11 +27,11 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      const user = await login(form.email.trim(), form.password);
+      const user = await login(form.identifier.trim(), form.password);
       navigate(location.state?.from?.pathname || homePathFor(user), { replace: true });
     } catch (err) {
       setFormError(errorMessage(err, {
-        UNAUTHORIZED: 'Email hoặc mật khẩu không đúng.',
+        UNAUTHORIZED: 'Email/số điện thoại hoặc mật khẩu không đúng.',
         FORBIDDEN: 'Tài khoản đã bị khóa. Vui lòng liên hệ trung tâm.',
       }));
     } finally {
@@ -47,8 +47,11 @@ export default function LoginPage() {
 
         <Alert>{formError}</Alert>
 
-        <FormField label="Email" type="email" autoComplete="email" value={form.email} onChange={update('email')} error={errors.email} />
+        <FormField label="Email hoặc số điện thoại" autoComplete="username" placeholder="VD: 0912 345 678"
+          value={form.identifier} onChange={update('identifier')} error={errors.identifier} />
+        {/* Teammate piece: swap this field for <PasswordInput> (show/hide button). See docs/TEAM_GUIDE.md. */}
         <FormField label="Mật khẩu" type="password" autoComplete="current-password" value={form.password} onChange={update('password')} error={errors.password} />
+        <p className="auth-forgot"><Link to="/forgot-password" state={{ identifier: form.identifier }}>Quên mật khẩu?</Link></p>
 
         <button className="btn btn-primary btn-block" disabled={submitting}>
           {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}

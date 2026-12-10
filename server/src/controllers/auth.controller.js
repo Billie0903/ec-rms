@@ -37,6 +37,21 @@ export async function activate(req, res) {
 }
 
 export async function changePassword(req, res) {
-  await authService.changePassword(req.user.id, req.valid.body, req.ip);
+  const result = await authService.changePassword(req.user.id, req.valid.body, req.ip);
+  if (result?.token) res.cookie(AUTH_COOKIE, result.token, cookieOptions);
   noContent(res);
+}
+
+export async function forgotPassword(req, res) {
+  ok(res, await authService.forgotPassword(req.valid.body, req.ip));
+}
+
+export async function checkReset(req, res) {
+  ok(res, await authService.checkReset(req.valid.params.token));
+}
+
+export async function resetPassword(req, res) {
+  const { user, token } = await authService.resetPassword(req.valid.body, req.ip);
+  res.cookie(AUTH_COOKIE, token, cookieOptions);
+  ok(res, { user });
 }

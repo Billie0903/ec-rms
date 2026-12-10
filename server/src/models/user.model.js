@@ -7,14 +7,21 @@ export async function findById(id, db = pool) {
   return rows[0] || null;
 }
 
-/** Includes password_hash: only for login. */
-export async function findByEmailWithHash(email, db = pool) {
-  const [rows] = await db.query(`SELECT ${PUBLIC_COLUMNS}, password_hash FROM users WHERE email = ?`, [email]);
+/** Includes password_hash: only for login. identifier = { email } or { phone }. */
+export async function findByLoginWithHash(identifier, db = pool) {
+  const [column, value] = identifier.email ? ['email', identifier.email] : ['phone', identifier.phone];
+  const [rows] = await db.query(`SELECT ${PUBLIC_COLUMNS}, password_hash FROM users WHERE ${column} = ?`, [value]);
+  return rows[0] || null;
+}
+
+/** For each request: the user, plus when the password last changed (Unix seconds), to sign out older sessions. */
+export async function findForSession(id, db = pool) {
+  const [rows] = await db.query(`SELECT ${PUBLIC_COLUMNS}, UNIX_TIMESTAMP(password_changed_at) AS passwordChangedTs FROM users WHERE id = ?`, [id]);
   return rows[0] || null;
 }
 
 export async function setPasswordAndActivate(id, passwordHash, db = pool) {
-  await db.query(`UPDATE users SET password_hash = ?, status = 'active' WHERE id = ?`, [passwordHash, id]);
+  await db.query(`UPDATE users SET password_hash = ?, status = 'active', password_changed_at = NOW() WHERE id = ?`, [passwordHash, id]);
 }
 
 export async function touchLastLogin(id, db = pool) {
@@ -59,6 +66,7 @@ export async function findByIdWithHash(id, db = pool) {
   return rows[0] || null;
 }
 
+/** New password: sessions signed in before now stop working (see middlewares/auth.js). */
 export async function updatePasswordHash(id, passwordHash, db = pool) {
-  await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+  await db.query('UPDATE users SET password_hash = ?, password_changed_at = NOW() WHERE id = ?', [passwordHash, id]);
 }
