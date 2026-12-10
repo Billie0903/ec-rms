@@ -17,16 +17,18 @@
 
 USE ec_rms;
 SET NAMES utf8mb4;
+-- Dates like CURDATE() follow the center's clock (Vietnam, UTC+7), as the app does.
+SET time_zone = '+07:00';
 
 -- Clear old demo data, children first, so this works with foreign key checks ON
 -- (phpMyAdmin's default). DELETE instead of TRUNCATE: TRUNCATE is refused on a
 -- table that other tables reference, even when it is empty.
-DELETE FROM bed_assignments; DELETE FROM beds; DELETE FROM rooms; DELETE FROM settings;
+DELETE FROM medication_administrations; DELETE FROM bed_assignments; DELETE FROM beds; DELETE FROM rooms; DELETE FROM settings;
 DELETE FROM photo_updates; DELETE FROM audit_logs; DELETE FROM deletion_requests; DELETE FROM weekly_summaries;
 DELETE FROM schedules; DELETE FROM care_notes; DELETE FROM vital_signs; DELETE FROM medications;
 DELETE FROM health_conditions; DELETE FROM allergies; DELETE FROM resident_relatives; DELETE FROM residents;
 DELETE FROM account_invites; DELETE FROM users;
-ALTER TABLE bed_assignments AUTO_INCREMENT = 1; ALTER TABLE beds AUTO_INCREMENT = 1; ALTER TABLE rooms AUTO_INCREMENT = 1;
+ALTER TABLE medication_administrations AUTO_INCREMENT = 1; ALTER TABLE bed_assignments AUTO_INCREMENT = 1; ALTER TABLE beds AUTO_INCREMENT = 1; ALTER TABLE rooms AUTO_INCREMENT = 1;
 ALTER TABLE photo_updates AUTO_INCREMENT = 1; ALTER TABLE audit_logs AUTO_INCREMENT = 1; ALTER TABLE deletion_requests AUTO_INCREMENT = 1;
 ALTER TABLE weekly_summaries AUTO_INCREMENT = 1; ALTER TABLE schedules AUTO_INCREMENT = 1; ALTER TABLE care_notes AUTO_INCREMENT = 1;
 ALTER TABLE vital_signs AUTO_INCREMENT = 1; ALTER TABLE medications AUTO_INCREMENT = 1; ALTER TABLE health_conditions AUTO_INCREMENT = 1;
@@ -63,7 +65,8 @@ INSERT INTO residents (id, resident_code, full_name, date_of_birth, gender, admi
 
 -- Rooms and beds: the 13 rooms and 40 beds of the asset inventory (BC phòng SAO MAI NỘI BÀI).
 -- A201, A202 and D301 have no beds yet; D201's 3 beds are not assembled (out of service).
-INSERT INTO settings (setting_key, value) VALUES ('max_rooms', '21'), ('licensed_capacity', '75'), ('bed_holds_enabled', '0');
+INSERT INTO settings (setting_key, value) VALUES ('max_rooms', '21'), ('licensed_capacity', '75'), ('bed_holds_enabled', '0'),
+  ('nurse_target', '8');
 
 INSERT INTO rooms (id, code, name, room_type, floor, zone, note) VALUES
   (1, 'A01', 'Phòng VIP A01', 'vip', 1, 'A', NULL),
@@ -135,6 +138,10 @@ INSERT INTO bed_assignments (resident_id, bed_id, start_at, end_at, end_reason, 
   (8, 1,  CURDATE() - INTERVAL 500 DAY, CURDATE() - INTERVAL 380 DAY, 'discharged', 9, 9),
   (1, 5,  CURDATE() - INTERVAL 400 DAY, CURDATE() - INTERVAL 370 DAY, 'moved', 9, 9);
 
+-- Primary nurses (set by the Head nurse). Phan Thị Giang has none yet, so she shows as unassigned.
+UPDATE residents SET primary_nurse_id = 3 WHERE id IN (1, 2, 4, 5);
+UPDATE residents SET primary_nurse_id = 2 WHERE id IN (3, 7);
+
 -- photo_consent: may this relative see photo updates? (Also needs access_level = 'full'.)
 -- Minh sees photos of Cụ Bình (2) but not of Cụ Cường (3): no photo consent recorded for him.
 INSERT INTO resident_relatives (resident_id, relative_user_id, relationship, access_level, photo_consent, is_emergency_contact, is_legal_guardian,
@@ -168,6 +175,14 @@ INSERT INTO medications (resident_id, name, dosage, route, times_of_day, instruc
   (4, 'Glucosamine', '1500 mg',   'oral',    '["08:00"]',          NULL,                       CURDATE() - INTERVAL 100 DAY, 'BS. Phạm Hùng'),
   (5, 'Salbutamol',  '2 nhát xịt','inhaled', '["08:00","20:00"]',  'Thêm khi khó thở',         CURDATE() - INTERVAL 90 DAY,  'BS. Phạm Hùng'),
   (7, 'Memantine',   '10 mg',     'oral',    '["08:00","20:00"]',  NULL,                       CURDATE() - INTERVAL 30 DAY,  'BS. Phạm Hùng');
+
+-- Today's doses already recorded this morning (medication ids follow the INSERT order above).
+INSERT INTO medication_administrations (medication_id, scheduled_for, status, note, recorded_by, recorded_at) VALUES
+  (1, CURDATE() + INTERVAL 8 HOUR,               'given',   NULL, 3, CURDATE() + INTERVAL 8 HOUR + INTERVAL 10 MINUTE),
+  (3, CURDATE() + INTERVAL 450 MINUTE,           'given',   NULL, 3, CURDATE() + INTERVAL 455 MINUTE),
+  (6, CURDATE() + INTERVAL 8 HOUR,               'refused', 'Cụ nói không khó thở, không muốn xịt. Đã báo điều dưỡng trưởng.', 3, CURDATE() + INTERVAL 8 HOUR + INTERVAL 5 MINUTE),
+  (2, CURDATE() - INTERVAL 1 DAY + INTERVAL 21 HOUR, 'given', NULL, 2, CURDATE() - INTERVAL 1 DAY + INTERVAL 21 HOUR);
+
 
 INSERT INTO vital_signs (resident_id, measured_at, bp_systolic, bp_diastolic, pulse, temperature_c, spo2, weight_kg, blood_sugar_mmol, recorded_by) VALUES
   (1, NOW() - INTERVAL 2 DAY, 142, 88, 76, 36.6, 96, 58.0, NULL, 2),

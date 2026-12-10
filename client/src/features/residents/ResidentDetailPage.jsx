@@ -117,7 +117,8 @@ export default function ResidentDetailPage() {
       <div role="tabpanel">
         {tab === 'profile' && <ProfileTab r={r} />}
         {tab === 'health' && <HealthTab residentId={id} readOnly={archived || !can(user, 'allergies.write')} showConditions={can(user, 'conditions.read')} />}
-        {tab === 'medications' && <MedicationsTab residentId={id} readOnly={archived || !can(user, 'medications.write')} />}
+        {tab === 'medications' && <MedicationsTab residentId={id} readOnly={archived || !can(user, 'medications.write')}
+          showDoses={r.status === 'active' && can(user, 'doses.read')} canRecordDoses={can(user, 'doses.record')} />}
         {tab === 'vitals' && <VitalsTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
         {tab === 'notes' && <CareNotesTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
         {tab === 'schedule' && <ScheduleTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
@@ -162,6 +163,7 @@ function ProfileTab({ r }) {
     ['Ngày sinh', `${formatDate(r.dateOfBirth)} (${r.age} tuổi)`],
     ['Giới tính', GENDER[r.gender]],
     ['Phòng / giường', r.bedCode ? `${r.bedCode} (từ ${formatDate(r.bedSince)})` : 'Chưa xếp giường'],
+    ['Điều dưỡng phụ trách', r.primaryNurseName || 'Chưa phân công'],
     ['Ngày nhập viện', formatDate(r.admissionDate)],
     ['Tình trạng', STATUS[r.status]],
     ['Khả năng đi lại', MOBILITY[r.mobilityLevel]],

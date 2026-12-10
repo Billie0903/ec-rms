@@ -14,6 +14,8 @@ erDiagram
     residents ||--o{ allergies : has
     residents ||--o{ health_conditions : has
     residents ||--o{ medications : takes
+    medications ||--o{ medication_administrations : "dose recorded"
+    users ||--o{ medication_administrations : records
     residents ||--o{ vital_signs : "measured"
     residents ||--o{ care_notes : "noted"
     residents ||--o{ schedules : "scheduled"
@@ -30,6 +32,7 @@ erDiagram
     rooms ||--|{ beds : contains
     beds ||--o{ bed_assignments : "holds over time"
     residents ||--o{ bed_assignments : "placed in"
+    users ||--o{ residents : "primary nurse of"
 
     users {
         int id PK
@@ -60,6 +63,7 @@ erDiagram
         date date_of_birth
         enum gender
         varchar photo_file
+        int primary_nurse_id FK "Head nurse assigns; target 8 each"
         date admission_date
         enum status "active | hospital | discharged | deceased | archived"
         enum mobility_level
@@ -115,6 +119,15 @@ erDiagram
         date end_date
         varchar prescribed_by
         bool active
+    }
+    medication_administrations {
+        int id PK
+        int medication_id FK
+        datetime scheduled_for "day + time of the dose; unique per medicine"
+        enum status "given, refused, missed"
+        varchar note "required unless given"
+        int recorded_by FK
+        datetime recorded_at
     }
     vital_signs {
         int id PK

@@ -15,8 +15,10 @@ const SELECT = `
          r.admission_date AS admissionDate, r.status, r.mobility_level AS mobilityLevel, r.fall_risk AS fallRisk,
          r.diet_notes AS dietNotes, r.cognitive_status AS cognitiveStatus, r.primary_doctor AS primaryDoctor,
          r.preferred_hospital AS preferredHospital, r.archived_at AS archivedAt,
+         r.primary_nurse_id AS primaryNurseId, pn.full_name AS primaryNurseName,
          r.created_at AS createdAt, r.updated_at AS updatedAt
-    FROM residents r${CURRENT_BED_JOIN}`;
+    FROM residents r${CURRENT_BED_JOIN}
+    LEFT JOIN users pn ON pn.id = r.primary_nurse_id`;
 
 // Whitelisted ORDER BY columns: never put user input straight into SQL.
 const SORT_COLUMNS = {
@@ -33,7 +35,7 @@ const COLUMN_MAP = {
   preferredHospital: 'preferred_hospital',
 };
 
-export async function list({ q, status, fallRisk, bed, sort, order, page, pageSize }) {
+export async function list({ q, status, fallRisk, bed, nurseId, roomId, sort, order, page, pageSize }) {
   const where = [];
   const params = [];
 
@@ -47,6 +49,9 @@ export async function list({ q, status, fallRisk, bed, sort, order, page, pageSi
   if (fallRisk) { where.push('r.fall_risk = ?'); params.push(fallRisk); }
   // Residents still living here (or in hospital) who have no bed yet.
   if (bed === 'none') where.push("cba.id IS NULL AND r.status IN ('active', 'hospital')");
+  if (nurseId === 'none') where.push("r.primary_nurse_id IS NULL AND r.status IN ('active', 'hospital')");
+  else if (nurseId) { where.push('r.primary_nurse_id = ?'); params.push(nurseId); }
+  if (roomId) { where.push('crm.id = ?'); params.push(roomId); }
 
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
   let direction = order === 'desc' ? 'DESC' : 'ASC';

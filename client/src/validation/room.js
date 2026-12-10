@@ -23,5 +23,7 @@ export function validateSettings(f) {
   const cap = Number(f.licensedCapacity);
   if (!Number.isInteger(rooms) || rooms < 1 || rooms > 200) e.maxRooms = 'Số phòng tối đa từ 1 đến 200.';
   if (!Number.isInteger(cap) || cap < 1 || cap > 1000) e.licensedCapacity = 'Công suất từ 1 đến 1000 người.';
+  const target = Number(f.nurseTarget);
+  if (!Number.isInteger(target) || target < 1 || target > 30) e.nurseTarget = 'Mục tiêu từ 1 đến 30 người.';
   return e;
 }

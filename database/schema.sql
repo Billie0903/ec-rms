@@ -7,7 +7,7 @@ USE ec_rms;
 SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS bed_assignments, beds, rooms, settings, photo_updates, audit_logs, deletion_requests,
+DROP TABLE IF EXISTS medication_administrations, bed_assignments, beds, rooms, settings, photo_updates, audit_logs, deletion_requests,
   weekly_summaries, schedules, care_notes, vital_signs, medications, health_conditions, allergies,
   resident_relatives, residents, account_invites, users;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -64,6 +64,7 @@ CREATE TABLE residents (
   cognitive_status    VARCHAR(255) NULL,
   primary_doctor      VARCHAR(100) NULL,
   preferred_hospital  VARCHAR(150) NULL,
+  primary_nurse_id    INT UNSIGNED NULL COMMENT 'Nurse in charge, set by the Head nurse; target 8 residents each',
   archived_at         DATETIME NULL,
   created_by          INT UNSIGNED NULL,
   created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -71,7 +72,9 @@ CREATE TABLE residents (
   UNIQUE KEY uq_residents_code (resident_code),
   KEY idx_residents_status (status),
   KEY idx_residents_name (full_name),
-  CONSTRAINT fk_residents_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+  KEY idx_residents_nurse (primary_nurse_id),
+  CONSTRAINT fk_residents_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_residents_nurse   FOREIGN KEY (primary_nurse_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------------
@@ -203,6 +206,22 @@ CREATE TABLE medications (
   KEY idx_meds_resident (resident_id, active),
   CONSTRAINT fk_meds_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE RESTRICT,
   CONSTRAINT chk_meds_dates CHECK (end_date IS NULL OR end_date >= start_date)
+) ENGINE=InnoDB;
+
+-- One row per dose a nurse records: given, refused or missed. A dose that has no row
+-- yet is "not recorded". scheduled_for is the center's local date + the medicine's time.
+CREATE TABLE medication_administrations (
+  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  medication_id  INT UNSIGNED NOT NULL,
+  scheduled_for  DATETIME NOT NULL COMMENT 'Local date + time from medications.times_of_day',
+  status         ENUM('given','refused','missed') NOT NULL,
+  note           VARCHAR(255) NULL COMMENT 'Required when refused or missed',
+  recorded_by    INT UNSIGNED NULL,
+  recorded_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_dose (medication_id, scheduled_for),
+  KEY idx_dose_day (scheduled_for),
+  CONSTRAINT fk_dose_med  FOREIGN KEY (medication_id) REFERENCES medications(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_dose_user FOREIGN KEY (recorded_by)   REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE vital_signs (

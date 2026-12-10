@@ -3,8 +3,8 @@ import { residentPhotoUrlSql } from '../utils/photoUrls.js';
 
 // ---------- Settings ----------
 
-const SETTING_KEYS = { maxRooms: 'max_rooms', licensedCapacity: 'licensed_capacity', bedHoldsEnabled: 'bed_holds_enabled' };
-const SETTING_DEFAULTS = { maxRooms: 21, licensedCapacity: 75, bedHoldsEnabled: false };
+const SETTING_KEYS = { maxRooms: 'max_rooms', licensedCapacity: 'licensed_capacity', bedHoldsEnabled: 'bed_holds_enabled', nurseTarget: 'nurse_target' };
+const SETTING_DEFAULTS = { maxRooms: 21, licensedCapacity: 75, bedHoldsEnabled: false, nurseTarget: 8 };
 
 export async function getSettings(db = pool) {
   const [rows] = await db.query('SELECT setting_key, value FROM settings');
@@ -13,6 +13,7 @@ export async function getSettings(db = pool) {
     maxRooms: Number(byKey.max_rooms ?? SETTING_DEFAULTS.maxRooms),
     licensedCapacity: Number(byKey.licensed_capacity ?? SETTING_DEFAULTS.licensedCapacity),
     bedHoldsEnabled: (byKey.bed_holds_enabled ?? '0') === '1',
+    nurseTarget: Number(byKey.nurse_target ?? SETTING_DEFAULTS.nurseTarget),
   };
 }
 

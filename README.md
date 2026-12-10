@@ -42,7 +42,7 @@ The relative `tuan.pham@ecrms.test` is not activated yet. Open `http://localhost
 
 `admin2@ecrms.test` is a placeholder second Admin with no password: the Owner can change its email on the **Accounts** page and send it an activation link. Who may do what is set in one place: `server/src/config/permissions.js`.
 
-**Upgrading an existing database without losing data:** run `database/migrations/001-roles-and-owner.sql` once (phpMyAdmin → Import). It turns Operator accounts into Nurse, marks the oldest Admin as Owner and adds the placeholder second Admin. Then run `database/migrations/002-rooms-and-beds.sql` once: it adds rooms and beds, loads the 13 rooms from the asset inventory, moves each resident's old room text onto a bed where that room exists, and lists anyone still needing a bed. If the Owner password is ever lost, run `npm run reset-owner-password` in `server/` on the machine that hosts the app.
+**Upgrading an existing database without losing data:** run `database/migrations/001-roles-and-owner.sql` once (phpMyAdmin → Import). It turns Operator accounts into Nurse, marks the oldest Admin as Owner and adds the placeholder second Admin. Then run `database/migrations/002-rooms-and-beds.sql` once: it adds rooms and beds, loads the 13 rooms from the asset inventory, moves each resident's old room text onto a bed where that room exists, and lists anyone still needing a bed. Then `003-primary-nurse.sql` (primary nurse per resident), then `004-dose-checklist.sql` (daily dose checklist). If the Owner password is ever lost, run `npm run reset-owner-password` in `server/` on the machine that hosts the app.
 
 **Older upgrades:** the photo feature added the `photo_updates` table, `residents.photo_file` and `resident_relatives.photo_consent`. Import `schema.sql` and `seed.sql` again (this resets the demo data).
 
@@ -66,6 +66,7 @@ npm run dev                 # http://localhost:4000, check http://localhost:4000
 | `JWT_SECRET` | Long random string used to sign login tokens. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `JWT_EXPIRES_IN` | Login session length (default `8h`) |
 | `INVITE_TTL_HOURS` | How long activation links stay valid (default 72) |
+| `CENTER_TZ` | The center's time zone (default `Asia/Ho_Chi_Minh`). Decides which day a dose belongs to and sets the database clock for the app's connections |
 | `UPLOAD_DIR` | Folder for uploaded photos (default `uploads`, i.e. `server/uploads`). On a real server put it **outside** `public_html`: photos are only served through the logged-in `/api/files/...` endpoints |
 | `SMTP_*` | Mail server for sending activation links (optional in development) |
 | `ANTHROPIC_API_KEY` | For AI weekly summaries (optional) |

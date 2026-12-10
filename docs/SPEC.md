@@ -91,7 +91,7 @@ Once a week, staff click **Generate summary** for a resident. The server sends t
 | Allergies | allergen, type (drug / food / other), reaction, severity | Pharmacist, Head nurse | on change |
 | Health conditions | condition, since when, notes | Pharmacist, Head nurse | on change |
 | Medications | name, dose, route, times of day, instructions, start/end, prescriber | Pharmacist, Head nurse | on change |
-| Medication log *(stretch)* | given / missed / refused for each dose | Nurse | each dose |
+| Dose checklist | given / refused / missed for each dose, with a reason when not given | Nurse, Head nurse, Pharmacist | each dose |
 | Vital signs | blood pressure, pulse, temperature, SpO2, weight, blood sugar | Nurse | daily (weight weekly) |
 | Care notes | category (daily, health, incident, activity), note, visible to family? | Nurse | daily, incidents right away |
 | Schedule | activities, appointments, therapy, visits | Nurse | as planned |
@@ -107,6 +107,8 @@ Once a week, staff click **Generate summary** for a resident. The server sends t
 | `/activate/:token` | Set password and accept privacy notice (registration) | invited users |
 | `/` | Redirects by role: staff go to `/residents`, relatives go to `/family` | all |
 | `/rooms` | Room map: rooms by zone and floor, each bed free, occupied or out of service, totals against the licensed capacity. Admin adds and edits rooms and the room limit | All staff (edit: Admin) |
+| `/doses` | "Thuốc hôm nay": every dose due today (or yesterday, to catch up), grouped by time; nurses see their own residents first. Mark given, refused or missed (reason required); doses unrecorded 60 minutes after their time show "Quá giờ" | Clinical staff |
+| `/assignments` | Nurse assignment: each nurse's load against the target (8), residents grouped by room, assign one resident or a whole room; over the target needs a confirmation | Head nurse, Admin |
 | `/residents` | Resident list: search by name or code, filter by status and fall risk, filter residents without a bed, sort by name, bed or admission date, pagination | All staff |
 | `/residents/new` | Create resident (validated form) | Admin, Office, Head nurse |
 | `/residents/:id` | Resident detail with tabs: Profile · Allergies and conditions · Medications · Vitals · Care notes · Schedule · Summaries · Relatives | All staff (Office sees no medical tabs) |
@@ -157,6 +159,9 @@ Auth: JWT in an **httpOnly, Secure, SameSite=Lax cookie** (not localStorage). Pa
 | PUT/DELETE | `/conditions/:id` | staff | Edit / remove |
 | GET/POST | `/residents/:id/medications` | staff | List / add |
 | PUT/DELETE | `/medications/:id` | staff | Edit / stop (soft: `active = 0`) |
+| GET | `/doses?date=&nurseId=me` | clinical staff | Dose checklist for a day (today or `yesterday`) |
+| GET | `/residents/:id/doses` | clinical staff | One resident's doses for a day |
+| POST | `/medications/:id/doses` | clinical staff | Record a dose: `{date, time, status, note}`; today or yesterday only; correcting is audited |
 | GET/POST | `/residents/:id/vitals` | staff | List / record |
 | GET/POST | `/residents/:id/care-notes` | staff | List / add |
 | PUT/DELETE | `/care-notes/:id` | staff | Edit / remove |

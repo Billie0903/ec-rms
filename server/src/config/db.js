@@ -9,6 +9,16 @@ export const pool = mysql.createPool({
   charset: 'utf8mb4',
 });
 
+// NOW() and CURRENT_TIMESTAMP follow the center's clock, whatever zone the database server uses.
+// A fixed offset works on every MySQL (named zones need extra tables); Vietnam has no daylight saving.
+pool.on('connection', (conn) => { conn.query(`SET time_zone = '${centerOffset()}'`); });
+
+function centerOffset() {
+  const part = new Intl.DateTimeFormat('en-US', { timeZone: env.centerTimeZone, timeZoneName: 'longOffset' })
+    .formatToParts(new Date()).find((p) => p.type === 'timeZoneName').value; // e.g. "GMT+07:00"
+  return part === 'GMT' ? '+00:00' : part.replace('GMT', '');
+}
+
 /** Run several queries in one transaction: await withTransaction(async (conn) => { ... }) */
 export async function withTransaction(work) {
   const conn = await pool.getConnection();

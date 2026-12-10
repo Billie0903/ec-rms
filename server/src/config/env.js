@@ -34,6 +34,9 @@ export const env = {
   // through the authenticated /api/files endpoints. Relative paths start from server/.
   uploadDir: path.resolve(serverRoot, process.env.UPLOAD_DIR || 'uploads'),
 
+  // The center's clock: which day "today's doses" belongs to.
+  centerTimeZone: process.env.CENTER_TZ || 'Asia/Ho_Chi_Minh',
+
   inviteTtlHours: Number(process.env.INVITE_TTL_HOURS || 72),
 
   smtp: {

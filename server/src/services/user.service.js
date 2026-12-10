@@ -3,6 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import * as userModel from '../models/user.model.js';
 import * as audit from './audit.service.js';
 import { createInvite, deliverInvite } from './invite.service.js';
+import { NURSE_ROLES } from '../config/permissions.js';
 
 export function list(query) {
   return userModel.list(query);
@@ -44,6 +45,11 @@ export async function update(id, data, actor, ip) {
 
     await userModel.update(id, data, conn);
     const after = await userModel.findById(id, conn);
+
+    // Someone who can no longer be a primary nurse hands their residents back to the Head nurse.
+    if (!NURSE_ROLES.includes(after.role) || after.status === 'disabled') {
+      await conn.query('UPDATE residents SET primary_nurse_id = NULL WHERE primary_nurse_id = ?', [id]);
+    }
 
     if (data.role && data.role !== before.role) {
       await audit.record({ actorId: actor.id, action: data.role === 'admin' ? 'user.promote_admin' : 'user.role_change', entityType: 'user', entityId: id,
