@@ -3,9 +3,9 @@
 MySQL 8, InnoDB, `utf8mb4`. The runnable schema is [`database/schema.sql`](../database/schema.sql).
 
 **Main entities:** `users`, `residents`, `resident_relatives`, `rooms`, `beds`, `bed_assignments`, plus the resident's records: `allergies`, `health_conditions`, `medications`, `medication_administrations`, `vital_signs`, `care_notes`, `schedules`, `weekly_summaries`, `photo_updates`, `notifications` (with `notification_recipients`), `family_calls`.
-**Workflow and technical tables:** `deletion_requests`, `account_invites`, `audit_logs`, `settings`.
+**Workflow and technical tables:** `deletion_requests`, `account_invites`, `audit_logs`, `settings`, `ai_summaries` (cache).
 
-22 tables in all. Images of the diagram below: [erd-overview.png](erd-overview.png) (tables and relationships only, for slides) and [erd.png](erd.png) (every column).
+23 tables in all. Images of the diagram below: [erd-overview.png](erd-overview.png) (tables and relationships only, for slides) and [erd.png](erd.png) (every column).
 
 ```mermaid
 erDiagram
@@ -29,6 +29,7 @@ erDiagram
     notifications ||--o{ notification_recipients : "sent to"
     users ||--o{ notification_recipients : "receives / reads"
     residents ||--o{ family_calls : "family phoned about"
+    residents ||--o{ ai_summaries : "AI summary cached"
     users ||--o{ family_calls : "called / was called"
 
     users ||--o{ deletion_requests : "requests / reviews"
@@ -153,6 +154,16 @@ erDiagram
         int user_id PK, FK
         datetime read_at
         datetime emailed_at
+    }
+    ai_summaries {
+        int id PK
+        int resident_id FK
+        enum audience "staff, family_full, family_basic, weekly_draft"
+        char input_hash "SHA-256 of the facts sent"
+        text content
+        varchar model
+        int created_by FK
+        datetime created_at
     }
     family_calls {
         int id PK

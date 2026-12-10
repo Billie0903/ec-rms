@@ -15,10 +15,18 @@ export function listResidents(user) {
 }
 
 export async function getResident(residentId, user) {
-  const link = await relativeModel.findActiveLink(residentId, user.id);
   // 404, not 403: don't reveal whether another resident exists.
-  if (!link) throw ApiError.notFound('Resident not found.');
+  return familyView(residentId, await findLink(residentId, user));
+}
 
+export async function findLink(residentId, user) {
+  const link = await relativeModel.findActiveLink(residentId, user.id);
+  if (!link) throw ApiError.notFound('Resident not found.');
+  return link;
+}
+
+/** Exactly what a relative with this link may see. The AI family summary uses it too. */
+export async function familyView(residentId, link) {
   const r = await residentModel.findById(residentId);
   const resident = {
     id: r.id, fullName: r.fullName, age: r.age, gender: r.gender, room: r.room, photoUrl: r.photoUrl,
