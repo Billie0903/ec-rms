@@ -1,24 +1,43 @@
 import { z } from 'zod';
 import { optionalText } from './common.js';
 import { ROLES } from '../config/permissions.js';
+import { normalizePhone } from '../utils/contact.js';
 
 export { ROLES };
-const VN_PHONE = /^(0|\+84)(3|5|7|8|9)\d{8}$/;
 
-export const phoneRule = z.preprocess((v) => (typeof v === 'string' ? v.replace(/[\s.-]/g, '') : v),
-  z.string().regex(VN_PHONE, 'Enter a valid Vietnamese phone number.').nullable().optional().or(z.literal('').transform(() => null)));
+const blankToNull = (v) => (typeof v === 'string' && v.trim() === '' ? null : v);
+
+/** Optional phone, stored as 0xxxxxxxxx. '' or null clears it. */
+export const phoneRule = z.preprocess(blankToNull, z.string()
+  .transform((v, ctx) => normalizePhone(v) ?? (ctx.addIssue({ code: 'custom', message: 'Enter a valid Vietnamese phone number.' }), z.NEVER))
+  .nullable().optional());
+
+/** Optional email. '' or null clears it. */
+export const emailRule = z.preprocess(blankToNull,
+  z.string().trim().toLowerCase().email('Enter a valid email address.').max(255).nullable().optional());
 
 export const newUserFields = {
   fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(100),
-  email: z.string().trim().toLowerCase().email('Enter a valid email address.').max(255),
+  email: emailRule,
   phone: phoneRule,
 };
 
-export const createUserSchema = z.object({ ...newUserFields, role: z.enum(ROLES, { error: 'Choose a role.' }) });
+/** Everyone signs in with an email or a phone number; relatives always with a phone number. */
+const contactRule = (d) => {
+  if (d.role === 'relative' && !d.phone) return { path: ['phone'], message: 'A relative needs a phone number to sign in.' };
+  if (!d.email && !d.phone) return { path: ['email'], message: 'Enter an email or a phone number.' };
+  return null;
+};
+const withContactRule = (schema) => schema.superRefine((d, ctx) => {
+  const problem = contactRule(d);
+  if (problem) ctx.addIssue({ code: 'custom', ...problem });
+});
+
+export const createUserSchema = withContactRule(z.object({ ...newUserFields, role: z.enum(ROLES, { error: 'Choose a role.' }) }));
 
 export const updateUserSchema = z.object({
   fullName: newUserFields.fullName.optional(),
-  email: newUserFields.email.optional(),
+  email: emailRule,
   phone: phoneRule,
   role: z.enum(ROLES).optional(),
   status: z.enum(['active', 'disabled', 'invited']).optional(),
@@ -41,7 +60,7 @@ const linkFields = {
 /** Link an existing relative account, or create a new one in the same step. */
 export const createLinkSchema = z.object({
   relativeUserId: z.coerce.number().int().positive().optional(),
-  newRelative: z.object(newUserFields).optional(),
+  newRelative: withContactRule(z.object(newUserFields).transform((d) => ({ ...d, role: 'relative' }))).optional(),
   consentConfirmed: z.literal(true, { error: 'Confirm that consent has been recorded.' }),
   ...linkFields,
 }).refine((d) => Boolean(d.relativeUserId) !== Boolean(d.newRelative), {

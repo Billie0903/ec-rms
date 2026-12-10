@@ -33,3 +33,23 @@ export async function sendActivationEmail({ to, fullName, link }) {
     return { sent: false };
   }
 }
+
+/** Send a password reset link. Same rules as above: never throws, prints the link without SMTP. */
+export async function sendResetEmail({ to, fullName, link }) {
+  if (!transporter) {
+    console.log(`[mail disabled] Password reset link for ${to}: ${link}`);
+    return { sent: false };
+  }
+  try {
+    await transporter.sendMail({
+      from: env.smtp.from,
+      to,
+      subject: 'Đặt lại mật khẩu EC-RMS',
+      text: `Xin chào ${fullName},\n\nCó yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Mở đường dẫn sau để đặt mật khẩu mới (hiệu lực ${env.resetTtlMinutes} phút, chỉ dùng một lần):\n\n${link}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này: mật khẩu hiện tại vẫn giữ nguyên.`,
+    });
+    return { sent: true };
+  } catch (err) {
+    console.error('Failed to send reset email:', err.message);
+    return { sent: false };
+  }
+}

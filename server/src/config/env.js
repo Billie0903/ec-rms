@@ -38,6 +38,9 @@ export const env = {
   centerTimeZone: process.env.CENTER_TZ || 'Asia/Ho_Chi_Minh',
 
   inviteTtlHours: Number(process.env.INVITE_TTL_HOURS || 72),
+  resetTtlMinutes: Number(process.env.RESET_TTL_MINUTES || 60),
+  // Shown on "Quên mật khẩu?" to people who have no email on their account.
+  centerPhone: process.env.CENTER_PHONE || '',
 
   smtp: {
     host: process.env.SMTP_HOST || '',

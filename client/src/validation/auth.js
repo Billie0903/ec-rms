@@ -1,10 +1,24 @@
 // Mirrors server/src/validators/auth.validator.js. Returns { field: message } (empty when valid).
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isValidIdentifier } from './contact.js';
 
-export function validateLogin({ email, password }) {
+const IDENTIFIER_ERROR = 'Nhập email hoặc số điện thoại (VD: 0912 345 678).';
+
+export function validateLogin({ identifier, password }) {
   const errors = {};
-  if (!EMAIL_RE.test(email.trim())) errors.email = 'Vui lòng nhập email hợp lệ.';
+  if (!isValidIdentifier(identifier)) errors.identifier = IDENTIFIER_ERROR;
   if (!password) errors.password = 'Vui lòng nhập mật khẩu.';
+  return errors;
+}
+
+export function validateForgot({ identifier }) {
+  return isValidIdentifier(identifier) ? {} : { identifier: IDENTIFIER_ERROR };
+}
+
+export function validateReset({ password, confirmPassword }) {
+  const errors = {};
+  const passwordError = validatePasswordStrength(password);
+  if (passwordError) errors.password = passwordError;
+  if (confirmPassword !== password) errors.confirmPassword = 'Mật khẩu nhập lại không khớp.';
   return errors;
 }
 

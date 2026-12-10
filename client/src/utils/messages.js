@@ -10,6 +10,8 @@ const BY_CODE = {
   BED_TAKEN: 'Giường này vừa có người được xếp. Vui lòng chọn giường khác.',
   BED_UNAVAILABLE: 'Giường này đang ngừng sử dụng.',
   ALREADY_IN_BED: 'Người cao tuổi đang ở giường này rồi.',
+  EMAIL_TAKEN: 'Email này đã được dùng cho tài khoản khác.',
+  PHONE_TAKEN: 'Số điện thoại này đã được dùng cho tài khoản khác.',
   RESIDENT_NOT_LIVING_HERE: 'Chỉ xếp giường cho người đang ở trung tâm hoặc đang nằm viện.',
 };
 

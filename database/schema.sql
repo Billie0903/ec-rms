@@ -18,24 +18,28 @@ SET FOREIGN_KEY_CHECKS = 1;
 CREATE TABLE users (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name      VARCHAR(100) NOT NULL,
-  email          VARCHAR(255) NOT NULL,
-  phone          VARCHAR(20)  NULL,
+  email          VARCHAR(255) NULL COMMENT 'Sign-in and reset links; optional for relatives',
+  phone          VARCHAR(20)  NULL COMMENT 'Sign-in; stored as 0xxxxxxxxx',
   password_hash  VARCHAR(255) NULL COMMENT 'bcrypt; NULL until the invite is activated',
   role           ENUM('admin','office','head_nurse','pharmacist','nurse','relative') NOT NULL,
   is_owner       BOOLEAN NULL COMMENT '1 = the locked Owner Admin (one only); NULL for everyone else',
   status         ENUM('invited','active','disabled') NOT NULL DEFAULT 'invited',
   last_login_at  DATETIME NULL,
+  password_changed_at DATETIME NULL COMMENT 'Sessions issued before this are signed out',
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email),
+  UNIQUE KEY uq_users_phone (phone),
   UNIQUE KEY uq_users_owner (is_owner),
   KEY idx_users_role_status (role, status),
-  CONSTRAINT chk_users_owner CHECK (is_owner IS NULL OR (is_owner = 1 AND role = 'admin'))
+  CONSTRAINT chk_users_owner CHECK (is_owner IS NULL OR (is_owner = 1 AND role = 'admin')),
+  CONSTRAINT chk_users_contact CHECK (email IS NOT NULL OR phone IS NOT NULL)
 ) ENGINE=InnoDB;
 
 CREATE TABLE account_invites (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id     INT UNSIGNED NOT NULL,
+  purpose     ENUM('activate','reset') NOT NULL DEFAULT 'activate' COMMENT 'activate = first password; reset = forgotten password',
   token_hash  CHAR(64) NOT NULL COMMENT 'SHA-256 hex of the raw token',
   expires_at  DATETIME NOT NULL,
   used_at     DATETIME NULL,

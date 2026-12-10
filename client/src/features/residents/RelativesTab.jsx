@@ -18,6 +18,13 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
   const { data, loading, error, reload } = useFetch(() => adminApi.listRelatives(residentId), [residentId]);
   const [adding, setAdding] = useState(false);
   const [invite, setInvite] = useState(null);
+  const [reset, setReset] = useState(null);
+
+  /** A relative forgot their password: after calling them back, send a reset link by Zalo. */
+  async function resetLink(l) {
+    if (!window.confirm(`Tạo đường dẫn đặt lại mật khẩu cho ${l.fullName}? Chỉ gửi sau khi đã gọi lại đúng số ${l.phone ?? ''} để xác nhận.`)) return;
+    try { setReset({ ...(await adminApi.relativeResetLink(l.relativeUserId)), name: l.fullName }); } catch (err) { toast(errorMessage(err), 'error'); }
+  }
 
   async function change(link, body, message) {
     try { await adminApi.updateLink(link.id, body); toast(message); reload(); } catch (err) { toast(errorMessage(err), 'error'); }
@@ -48,7 +55,7 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
                 {l.isLegalGuardian && <span className="pill pill-amber">Người giám hộ</span>}
                 {l.isEmergencyContact && <span className="pill pill-red">Liên hệ khẩn cấp</span>}
                 {!l.active && <span className="pill pill-gray">Đã hủy liên kết</span>}
-                <div className="muted small">{l.email}{l.phone && ` · ${l.phone}`} · {ACCOUNT_STATUS[l.accountStatus]}</div>
+                <div className="muted small">{[l.phone, l.email, ACCOUNT_STATUS[l.accountStatus]].filter(Boolean).join(' · ')}</div>
                 <div className="muted small">
                   Đồng ý ghi nhận {formatDate(l.consentRecordedAt)}{l.consentRecordedByName && ` bởi ${l.consentRecordedByName}`}{l.consentNote && ` · ${l.consentNote}`}
                 </div>
@@ -63,6 +70,7 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
                       <button className="btn btn-link" onClick={() => change(l, { photoConsent: !l.photoConsent }, l.photoConsent ? 'Đã tắt quyền xem ảnh.' : 'Đã bật quyền xem ảnh.')}>
                         {l.photoConsent ? 'Tắt xem ảnh' : 'Cho xem ảnh'}
                       </button>
+                      {l.accountStatus === 'active' && <button className="btn btn-link" onClick={() => resetLink(l)}>Đặt lại mật khẩu</button>}
                       <button className="btn btn-link danger" onClick={() => window.confirm(`Hủy liên kết ${l.fullName}? Người này sẽ không xem được thông tin của ${residentName} nữa.`) && change(l, { active: false }, 'Đã hủy liên kết.')}>
                         Hủy liên kết
                       </button>
@@ -82,8 +90,12 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
           onDone={(res) => { setAdding(false); toast('Đã liên kết người thân.'); if (res.activationLink) setInvite(res); reload(); }} />
       )}
       <Modal open={Boolean(invite)} title="Gửi đường dẫn kích hoạt" onClose={() => setInvite(null)}>
-        {invite && <CopyLink link={invite.activationLink} emailSent={invite.emailSent} />}
+        {invite && <CopyLink link={invite.activationLink} emailSent={invite.emailSent} hasEmail={invite.hasEmail} />}
         <div className="actions"><button className="btn btn-secondary" onClick={() => setInvite(null)}>Xong</button></div>
+      </Modal>
+      <Modal open={Boolean(reset)} title={`Đặt lại mật khẩu cho ${reset?.name ?? ''}`} onClose={() => setReset(null)}>
+        {reset && <CopyLink kind="reset" link={reset.resetLink} />}
+        <div className="actions"><button className="btn btn-secondary" onClick={() => setReset(null)}>Xong</button></div>
       </Modal>
     </div>
   );
@@ -117,10 +129,11 @@ function AddRelativeModal({ open, residentId, residentName, linkedIds, onClose, 
         ? { relativeUserId: Number(form.relativeUserId) }
         : { newRelative: { fullName: form.fullName, email: form.email, phone: form.phone } }),
     };
+    const hasEmail = form.mode === 'new' ? Boolean(form.email.trim()) : undefined;
     setBusy(true);
-    try { const res = await adminApi.linkRelative(residentId, body); setForm(BLANK); onDone(res); } catch (err) {
-      if (err.code === 'VALIDATION_ERROR') setErrors(Object.fromEntries(Object.entries(err.fieldErrors).map(([k, v]) => [k.replace('newRelative.', ''), v])));
-      setFormError(errorMessage(err, { CONFLICT: 'Người này đã được liên kết, hoặc email đã được dùng.' }));
+    try { const res = await adminApi.linkRelative(residentId, body); setForm(BLANK); onDone({ ...res, hasEmail }); } catch (err) {
+      if (err.fieldErrors && Object.keys(err.fieldErrors).length) setErrors(Object.fromEntries(Object.entries(err.fieldErrors).map(([k, v]) => [k.replace('newRelative.', ''), v])));
+      setFormError(errorMessage(err, { CONFLICT: 'Người này đã được liên kết với người cao tuổi này.' }));
     } finally { setBusy(false); }
   }
 
@@ -136,12 +149,12 @@ function AddRelativeModal({ open, residentId, residentName, linkedIds, onClose, 
         {form.mode === 'new' ? (
           <div className="grid-2">
             <FormField label="Họ và tên" required {...field('fullName')} />
-            <FormField type="tel" label="Số điện thoại" {...field('phone')} />
-            <FormField type="email" label="Email" required {...field('email')} />
+            <FormField type="tel" label="Số điện thoại" required placeholder="VD: 0912 345 678" hint="Dùng để đăng nhập." {...field('phone')} />
+            <FormField type="email" label="Email" hint="Tùy chọn. Có email thì tự lấy lại được mật khẩu." {...field('email')} />
           </div>
         ) : (
           <FormField as="select" label="Tài khoản người thân" required placeholder="Chọn…"
-            options={(relatives ?? []).filter((u) => !linkedIds.includes(u.id)).map((u) => ({ value: String(u.id), label: `${u.full_name} (${u.email})` }))} {...field('relativeUserId')} />
+            options={(relatives ?? []).filter((u) => !linkedIds.includes(u.id)).map((u) => ({ value: String(u.id), label: `${u.full_name} (${[u.phone, u.email].filter(Boolean).join(', ')})` }))} {...field('relativeUserId')} />
         )}
 
         <div className="grid-2">

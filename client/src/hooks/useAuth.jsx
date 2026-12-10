@@ -15,8 +15,8 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const u = await authApi.login(email, password);
+  const login = useCallback(async (identifier, password) => {
+    const u = await authApi.login(identifier, password);
     setUser(u);
     return u;
   }, []);
@@ -27,11 +27,18 @@ export function AuthProvider({ children }) {
     return u;
   }, []);
 
+  /** Set a new password from a reset link; signs in. */
+  const resetPassword = useCallback(async (payload) => {
+    const u = await authApi.resetPassword(payload);
+    setUser(u);
+    return u;
+  }, []);
+
   const logout = useCallback(async () => {
     try { await authApi.logout(); } finally { setUser(null); }
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, activate, logout }), [user, loading, login, activate, logout]);
+  const value = useMemo(() => ({ user, loading, login, activate, resetPassword, logout }), [user, loading, login, activate, resetPassword, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

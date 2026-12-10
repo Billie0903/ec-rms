@@ -141,7 +141,10 @@ Auth: JWT in an **httpOnly, Secure, SameSite=Lax cookie** (not localStorage). Pa
 
 | Method | Endpoint | Roles | Purpose |
 |---|---|---|---|
-| POST | `/auth/login` | public | Log in |
+| POST | `/auth/login` | public | Log in with `{identifier, password}`: an email or a phone number (`0912 345 678`, `+84912345678`) |
+| POST | `/auth/forgot-password` | public | Email a reset link if the account has an email; same answer either way |
+| GET | `/auth/reset/:token` | public | Check a reset link |
+| POST | `/auth/reset-password` | public | New password from a reset link; signs out other sessions and signs in |
 | POST | `/auth/logout` | logged in | Log out (clear cookie) |
 | GET | `/auth/me` | logged in | Current user |
 | GET | `/auth/invites/:token` | public | Check an activation link |
@@ -176,6 +179,8 @@ Auth: JWT in an **httpOnly, Secure, SameSite=Lax cookie** (not localStorage). Pa
 | POST | `/users` | Admin | Create account and invite |
 | PATCH | `/users/:id` | Admin | Edit, change role, disable |
 | POST | `/users/:id/resend-invite` | Admin | New activation link |
+| POST | `/users/:id/reset-link` | Admin | Password reset link to send by Zalo (60 minutes, one use) |
+| POST | `/users/relatives/:id/reset-link` | Admin, Office | Same, for relative accounts only |
 | GET/POST | `/residents/:id/relatives` | Admin | List / link relative (with consent) |
 | PATCH | `/resident-relatives/:id` | Admin | Change access level, unlink |
 | GET | `/audit-logs?actor=&entity=&from=&to=` | Admin | Audit log |

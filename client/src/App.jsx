@@ -5,6 +5,8 @@ import { GuestOnly, HomeRedirect, RequireAuth } from './routes/guards.jsx';
 import Layout from './components/Layout.jsx';
 import LoginPage from './features/auth/LoginPage.jsx';
 import ActivatePage from './features/auth/ActivatePage.jsx';
+import ForgotPasswordPage from './features/auth/ForgotPasswordPage.jsx';
+import ResetPasswordPage from './features/auth/ResetPasswordPage.jsx';
 import ResidentsPage from './features/residents/ResidentsPage.jsx';
 import ResidentDetailPage from './features/residents/ResidentDetailPage.jsx';
 import ResidentFormPage from './features/residents/ResidentFormPage.jsx';
@@ -28,7 +30,10 @@ export default function App() {
           <Route element={<GuestOnly />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/activate/:token" element={<ActivatePage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           </Route>
+          {/* Works signed in or not: a reset link may be opened on a shared device. */}
+          <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>

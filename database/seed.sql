@@ -10,6 +10,7 @@
 --   lan.nguyen@ecrms.test  Relative (full access to Nguyễn Văn An)
 --   minh.tran@ecrms.test   Relative (full access to Trần Thị Bình and Trần Văn Cường)
 --   hoa.le@ecrms.test      Relative (basic access to Lê Thị Dung)
+--   0987000011             Relative with a phone number only, no email (basic access to resident 6)
 --   tuan.pham@ecrms.test   Relative, NOT activated yet. Activation link:
 --                          http://localhost:5173/activate/demo-invite-token-for-tuan-pham-0001
 --
@@ -47,7 +48,8 @@ INSERT INTO users (id, full_name, email, phone, password_hash, role, is_owner, s
   (7, 'Phạm Anh Tuấn',   'tuan.pham@ecrms.test',  '0912000007', NULL, 'relative',   NULL, 'invited'),
   (8, 'Ngô Minh Châu',   'pharmacist@ecrms.test', '0901000008', @pw,  'pharmacist', NULL, 'active'),
   (9, 'Bùi Thị Ngọc',    'office@ecrms.test',     '0901000009', @pw,  'office',     NULL, 'active'),
-  (10, 'Quản trị viên dự phòng', 'admin2@ecrms.test', NULL,     NULL, 'admin',      NULL, 'invited');
+  (10, 'Quản trị viên dự phòng', 'admin2@ecrms.test', NULL,     NULL, 'admin',      NULL, 'invited'),
+  (11, 'Đặng Văn Hùng',  NULL,                    '0987000011', @pw, 'relative',  NULL, 'active');
 
 INSERT INTO account_invites (user_id, token_hash, expires_at, created_by) VALUES
   (7, SHA2('demo-invite-token-for-tuan-pham-0001', 256), NOW() + INTERVAL 30 DAY, 1);
@@ -150,7 +152,8 @@ INSERT INTO resident_relatives (resident_id, relative_user_id, relationship, acc
   (2, 5, 'Con trai','full',  TRUE,  TRUE,  FALSE, NOW() - INTERVAL 250 DAY, 1, 'Cụ Bình tự ký đồng ý, có đồng ý chụp ảnh'),
   (3, 5, 'Con trai','full',  FALSE, TRUE,  TRUE,  NOW() - INTERVAL 250 DAY, 1, 'Người giám hộ theo quyết định của tòa'),
   (4, 6, 'Cháu gái','basic', FALSE, FALSE, FALSE, NOW() - INTERVAL 120 DAY, 1, 'Cụ Dung đồng ý cho xem lịch và tóm tắt'),
-  (5, 7, 'Con trai','full',  FALSE, TRUE,  FALSE, NOW() - INTERVAL 1 DAY,   1, 'Cụ Em tự ký đồng ý');
+  (5, 7, 'Con trai','full',  FALSE, TRUE,  FALSE, NOW() - INTERVAL 1 DAY,   1, 'Cụ Em tự ký đồng ý'),
+  (6, 11, 'Con trai','basic', FALSE, TRUE,  FALSE, NOW() - INTERVAL 30 DAY,  1, 'Đăng nhập bằng số điện thoại, chưa có email');
 
 INSERT INTO allergies (resident_id, allergen, type, reaction, severity) VALUES
   (1, 'Penicillin', 'drug',  'Nổi mề đay, khó thở', 'severe'),

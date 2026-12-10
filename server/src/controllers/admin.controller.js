@@ -9,6 +9,8 @@ export const userController = {
   create: async (req, res) => created(res, await users.create(req.valid.body, req.user, req.ip)),
   update: async (req, res) => ok(res, await users.update(req.valid.params.id, req.valid.body, req.user, req.ip)),
   resendInvite: async (req, res) => ok(res, await users.resendInvite(req.valid.params.id, req.user, req.ip)),
+  resetLink: async (req, res) => ok(res, await users.issueResetLink(req.valid.params.id, req.user, req.ip)),
+  relativeResetLink: async (req, res) => ok(res, await users.issueResetLink(req.valid.params.id, req.user, req.ip, { onlyRelatives: true })),
 };
 
 export const relativeController = {

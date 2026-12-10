@@ -10,6 +10,9 @@ export const adminApi = {
   createUser: (body) => api.post('/users', body).then(d),
   updateUser: (id, body) => api.patch(`/users/${id}`, body).then(d),
   resendInvite: (id) => api.post(`/users/${id}/resend-invite`).then(d),
+  /** A one-time password reset link to send by Zalo. Office may use relativeResetLink for relatives. */
+  resetLink: (id) => api.post(`/users/${id}/reset-link`).then(d),
+  relativeResetLink: (id) => api.post(`/users/relatives/${id}/reset-link`).then(d),
 
   listRelatives: (residentId) => api.get(`/residents/${residentId}/relatives`).then(d),
   linkRelative: (residentId, body) => api.post(`/residents/${residentId}/relatives`, body).then(d),
