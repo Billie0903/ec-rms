@@ -37,3 +37,12 @@
 .pick-bed[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .pick-list { max-height: 50vh; overflow-y: auto; margin: 0.75rem 0; }
 .warning-box { background: #fff4e0; color: #8a5300; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; }
+
+.room-legend { margin-left: auto; list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0; padding: 0; font-size: 0.875rem; color: var(--muted); }
+.room-legend li { display: flex; align-items: center; gap: 0.4rem; }
+.room-legend-swatch { display: inline-block; width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border); }
+
+.room-badge { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+.room-badge-vip { background: #fdf1d8; color: #8a5a00; }
+.room-badge-standard { background: #eceeec; color: #4a524d; }
+.room-badge-special_care { background: #e6eefb; color: #2453a0; }
