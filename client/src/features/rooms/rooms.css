@@ -37,3 +37,9 @@
 .pick-bed[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .pick-list { max-height: 50vh; overflow-y: auto; margin: 0.75rem 0; }
 .warning-box { background: #fff4e0; color: #8a5300; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; }
+
+/* Resident bed history */
+.bed-history { margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+.bed-history h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+.bed-history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.bed-history li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
