@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { authApi } from '../../api/auth.js';
 import { homePathFor, useAuth } from '../../hooks/useAuth.jsx';
-import { FormField } from '../../components/FormField.jsx';
+import { PasswordInput } from '../../components/PasswordInput.jsx';
 import { Alert, Loading } from '../../components/StateViews.jsx';
 import { validateReset } from '../../validation/auth.js';
 import { errorMessage } from '../../utils/messages.js';
@@ -69,10 +69,9 @@ export default function ResetPasswordPage() {
         <h1>Đặt lại mật khẩu</h1>
         <p>Xin chào <strong>{info.fullName}</strong>, hãy chọn mật khẩu mới.</p>
         <Alert>{formError}</Alert>
-        {/* Teammate piece: swap these two fields for <PasswordInput> (show/hide button). See docs/TEAM_GUIDE.md. */}
-        <FormField label="Mật khẩu mới" type="password" autoComplete="new-password" hint="Ít nhất 8 ký tự, gồm cả chữ và số."
+        <PasswordInput label="Mật khẩu mới" autoComplete="new-password" hint="Ít nhất 8 ký tự, gồm cả chữ và số."
           value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} />
-        <FormField label="Nhập lại mật khẩu" type="password" autoComplete="new-password"
+        <PasswordInput label="Nhập lại mật khẩu" autoComplete="new-password"
           value={form.confirmPassword} onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })} error={errors.confirmPassword} />
         <p className="muted small">Sau khi đổi, các thiết bị khác đang đăng nhập tài khoản này sẽ bị đăng xuất.</p>
         <button className="btn btn-primary btn-block" disabled={submitting}>

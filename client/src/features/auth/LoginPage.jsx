@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { homePathFor, useAuth } from '../../hooks/useAuth.jsx';
 import { FormField } from '../../components/FormField.jsx';
+import { PasswordInput } from '../../components/PasswordInput.jsx';
 import { Alert } from '../../components/StateViews.jsx';
 import { validateLogin } from '../../validation/auth.js';
 import { errorMessage } from '../../utils/messages.js';
@@ -49,8 +50,7 @@ export default function LoginPage() {
 
         <FormField label="Email hoặc số điện thoại" autoComplete="username" placeholder="VD: 0912 345 678"
           value={form.identifier} onChange={update('identifier')} error={errors.identifier} />
-        {/* Teammate piece: swap this field for <PasswordInput> (show/hide button). See docs/TEAM_GUIDE.md. */}
-        <FormField label="Mật khẩu" type="password" autoComplete="current-password" value={form.password} onChange={update('password')} error={errors.password} />
+        <PasswordInput label="Mật khẩu" autoComplete="current-password" value={form.password} onChange={update('password')} error={errors.password} />
         <p className="auth-forgot"><Link to="/forgot-password" state={{ identifier: form.identifier }}>Quên mật khẩu?</Link></p>
 
         <button className="btn btn-primary btn-block" disabled={submitting}>
