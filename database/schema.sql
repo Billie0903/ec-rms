@@ -7,7 +7,7 @@ USE ec_rms;
 SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS family_calls, notification_recipients, notifications, medication_administrations, bed_assignments, beds, rooms, settings, photo_updates, audit_logs, deletion_requests,
+DROP TABLE IF EXISTS ai_summaries, family_calls, notification_recipients, notifications, medication_administrations, bed_assignments, beds, rooms, settings, photo_updates, audit_logs, deletion_requests,
   weekly_summaries, schedules, care_notes, vital_signs, medications, health_conditions, allergies,
   resident_relatives, residents, account_invites, users;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -391,4 +391,24 @@ CREATE TABLE family_calls (
   CONSTRAINT fk_calls_resident FOREIGN KEY (resident_id)      REFERENCES residents(id) ON DELETE RESTRICT,
   CONSTRAINT fk_calls_relative FOREIGN KEY (relative_user_id) REFERENCES users(id)     ON DELETE SET NULL,
   CONSTRAINT fk_calls_caller   FOREIGN KEY (called_by)        REFERENCES users(id)     ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- AI summaries (week 3, step 9): a cache, so the same facts are not sent twice.
+-- ---------------------------------------------------------------------------
+-- The prompt never holds the resident's name, staff or relative names, phone
+-- numbers or room. input_hash is a SHA-256 of the facts that were sent: a new
+-- note or vital sign changes it, and the summary is written again.
+CREATE TABLE ai_summaries (
+  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  resident_id  INT UNSIGNED NOT NULL,
+  audience     ENUM('staff','family_full','family_basic','weekly_draft') NOT NULL,
+  input_hash   CHAR(64) NOT NULL,
+  content      TEXT NOT NULL,
+  model        VARCHAR(60) NOT NULL,
+  created_by   INT UNSIGNED NULL,
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_ai_lookup (resident_id, audience, input_hash, created_at),
+  CONSTRAINT fk_ai_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ai_creator  FOREIGN KEY (created_by)  REFERENCES users(id)     ON DELETE SET NULL
 ) ENGINE=InnoDB;

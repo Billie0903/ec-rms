@@ -15,7 +15,7 @@ export async function listForResident(residentId) {
   return summaryModel.listByResident(residentId);
 }
 
-export async function createForResident(residentId, actorId, { weekStart, content, publish }, ip) {
+export async function createForResident(residentId, actorId, { weekStart, content, publish, fromAiDraft }, ip) {
   await assertResidentExists(residentId);
   if (await summaryModel.findByResidentAndWeek(residentId, weekStart)) {
     throw ApiError.conflict('A weekly summary already exists for this week.');
@@ -23,7 +23,7 @@ export async function createForResident(residentId, actorId, { weekStart, conten
 
   const created = await withTransaction(async (conn) => {
     const id = await summaryModel.create(
-      { residentId, weekStart, content, source: 'staff', publish, publishedBy: actorId },
+      { residentId, weekStart, content, source: fromAiDraft ? 'ai' : 'staff', publish, publishedBy: actorId },
       conn,
     );
     await audit.record(

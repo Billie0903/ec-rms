@@ -24,7 +24,7 @@ SET time_zone = '+07:00';
 -- Clear old demo data, children first, so this works with foreign key checks ON
 -- (phpMyAdmin's default). DELETE instead of TRUNCATE: TRUNCATE is refused on a
 -- table that other tables reference, even when it is empty.
-DELETE FROM family_calls; DELETE FROM notification_recipients; DELETE FROM notifications;
+DELETE FROM ai_summaries; DELETE FROM family_calls; DELETE FROM notification_recipients; DELETE FROM notifications;
 DELETE FROM medication_administrations; DELETE FROM bed_assignments; DELETE FROM beds; DELETE FROM rooms; DELETE FROM settings;
 DELETE FROM photo_updates; DELETE FROM audit_logs; DELETE FROM deletion_requests; DELETE FROM weekly_summaries;
 DELETE FROM schedules; DELETE FROM care_notes; DELETE FROM vital_signs; DELETE FROM medications;

@@ -20,6 +20,7 @@ import ProfilePhoto from './ProfilePhoto.jsx';
 import PlacementModal from '../rooms/PlacementModal.jsx';
 import BedHistory from './BedHistory.jsx';
 import FamilyContactTab from './FamilyContactTab.jsx';
+import SummaryTab from './SummaryTab.jsx';
 import { can } from '../../utils/permissions.js';
 
 /** Each tab shows only for roles that may read it (Office sees no medical records). */
@@ -30,6 +31,7 @@ const ALL_TABS = [
   { key: 'vitals', label: 'Chỉ số sức khỏe', permission: 'care.read' },
   { key: 'notes', label: 'Ghi chú chăm sóc', permission: 'care.read' },
   { key: 'schedule', label: 'Lịch', permission: 'care.read' },
+  { key: 'summary', label: 'Tóm tắt', permission: 'summaries.read' },
   { key: 'photos', label: 'Ảnh gửi gia đình', permission: 'photos.read' },
   { key: 'relatives', label: 'Người thân', permission: 'relatives.read' },
   { key: 'family', label: 'Liên lạc gia đình', permission: 'calls.read' },
@@ -128,6 +130,7 @@ export default function ResidentDetailPage() {
         {tab === 'notes' && <CareNotesTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
         {tab === 'schedule' && <ScheduleTab residentId={id} readOnly={archived || !can(user, 'care.write')} />}
         {tab === 'photos' && <PhotosTab residentId={id} readOnly={archived || !can(user, 'photos.write')} />}
+        {tab === 'summary' && <SummaryTab residentId={id} readOnly={archived} />}
         {tab === 'family' && <FamilyContactTab residentId={id} readOnly={archived} prompt={params.get('call')} />}
         {tab === 'relatives' && <RelativesTab residentId={id} residentName={r.fullName} readOnly={archived || !can(user, 'relatives.write')} />}
       </div>

@@ -42,6 +42,12 @@ export const env = {
   // Shown on "Quên mật khẩu?" to people who have no email on their account.
   centerPhone: process.env.CENTER_PHONE || '',
 
+  // AI summaries (Gemini). Without a key the feature is off and its buttons are hidden.
+  ai: {
+    geminiKey: process.env.GEMINI_API_KEY || '',
+    geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  },
+
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT || 587),

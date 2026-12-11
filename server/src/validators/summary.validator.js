@@ -20,6 +20,8 @@ export const createSummarySchema = z.object({
   weekStart: z.string().refine(isValidIsoDate, 'Week start must be a valid YYYY-MM-DD date.'),
   content: summaryContentRule,
   publish: z.boolean().optional().default(false),
+  // true when staff started from the AI draft (stored as source = 'ai'; staff still reviewed it)
+  fromAiDraft: z.boolean().optional(),
 });
 
 export const updateSummarySchema = z
