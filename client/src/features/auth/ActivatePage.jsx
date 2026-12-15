@@ -6,6 +6,7 @@ import { FormField } from '../../components/FormField.jsx';
 import { Alert, Loading } from '../../components/StateViews.jsx';
 import { validateActivation } from '../../validation/auth.js';
 import { errorMessage, ROLE_LABELS } from '../../utils/messages.js';
+import { AuthLayout } from '../../components/AuthLayout.jsx';
 
 const INVITE_ERRORS = {
   NOT_FOUND: 'Đường dẫn kích hoạt không hợp lệ.',
@@ -54,18 +55,18 @@ export default function ActivatePage() {
 
   if (loadError) {
     return (
-      <div className="auth-page">
+      <AuthLayout>
         <div className="card auth-card">
           <h1>Kích hoạt tài khoản</h1>
           <Alert>{loadError}</Alert>
           <Link className="btn btn-secondary btn-block" to="/login">Về trang đăng nhập</Link>
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="auth-page">
+    <AuthLayout>
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
         <h1>Kích hoạt tài khoản</h1>
         <p>Xin chào <strong>{invite.fullName}</strong> ({ROLE_LABELS[invite.role]}).</p>
@@ -96,6 +97,6 @@ export default function ActivatePage() {
           {submitting ? 'Đang kích hoạt…' : 'Kích hoạt và đăng nhập'}
         </button>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

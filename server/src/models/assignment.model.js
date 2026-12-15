@@ -1,12 +1,13 @@
 import { pool } from '../config/db.js';
 import { NURSE_ROLES } from '../config/permissions.js';
+import { userPhotoUrlSql } from '../utils/photoUrls.js';
 
 const LIVING = "('active', 'hospital')";
 
 /** Active clinical staff who can be a primary nurse, with how many living residents each has. */
 export async function listNurses(db = pool) {
   const [rows] = await db.query(
-    `SELECT u.id, u.full_name AS fullName, u.role,
+    `SELECT u.id, u.full_name AS fullName, u.role, ${userPhotoUrlSql('u')} AS photoUrl,
             COUNT(r.id) AS residentCount
        FROM users u
        LEFT JOIN residents r ON r.primary_nurse_id = u.id AND r.status IN ${LIVING}

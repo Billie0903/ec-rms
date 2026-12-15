@@ -1,0 +1,90 @@
+/* ---- Sign-in frame (AuthLayout) ---- */
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(420px, 1fr);
+  background: var(--bg);
+}
+
+.auth-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, #1f5e47 0%, #0e3b35 100%);
+  color: #fff;
+}
+.auth-hero-img {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  opacity: 0;
+  transform: scale(1.08);
+  animation: auth-fade-in 1.6s ease-out 0.1s forwards, auth-zoom 24s ease-out 0.1s forwards;
+}
+.auth-hero-shade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(to top, rgba(10, 40, 34, 0.95) 0%, rgba(10, 40, 34, 0.7) 35%, rgba(10, 40, 34, 0.1) 70%),
+    linear-gradient(to right, rgba(10, 40, 34, 0) 70%, rgba(10, 40, 34, 0.35) 100%);
+}
+.auth-hero-text {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 3rem clamp(2rem, 5vw, 4.5rem);
+  opacity: 0; transform: translateY(12px);
+  animation: auth-rise 0.9s ease-out 0.5s forwards;
+}
+.auth-hero-title {
+  font-family: 'Lora', Georgia, serif;
+  font-size: clamp(2rem, 3.2vw, 2.9rem); line-height: 1.15; font-weight: 600;
+  margin: 1rem 0 1.25rem;
+}
+.auth-hero-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.55rem; font-size: 1.02rem; color: rgba(255, 255, 255, 0.88); }
+.auth-hero-points li { display: flex; align-items: center; gap: 0.6rem; }
+.auth-hero-points li::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%;
+  background: #e2a13b; flex: none;
+}
+
+.auth-brand { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-weight: 700; letter-spacing: 0.01em; }
+.auth-brand-mark {
+  display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+  background: #e2a13b; color: #0e3b35; font-size: 0.85rem; font-weight: 800;
+}
+.auth-brand-mobile { display: none; color: var(--text); margin-bottom: 2rem; }
+
+.auth-main {
+  display: flex; align-items: center; justify-content: center;
+  padding: 3rem clamp(1.25rem, 4vw, 4rem);
+}
+.auth-panel {
+  width: 100%; max-width: 420px;
+  opacity: 0; transform: translateY(10px);
+  animation: auth-rise 0.6s ease-out 0.15s forwards;
+}
+/* The pages still render a .card; inside the frame it becomes a clean, borderless form. */
+.auth-panel .auth-card { border: 0; box-shadow: none; background: transparent; padding: 0; max-width: none; }
+.auth-panel h1 { font-family: 'Lora', Georgia, serif; font-size: 2rem; font-weight: 600; margin-bottom: 0.35rem; }
+.auth-panel h1 + .muted { margin-top: 0; margin-bottom: 1.75rem; }
+.auth-panel .input { min-height: 50px; border-radius: 10px; background: #fff; transition: border-color 0.15s, box-shadow 0.15s; }
+.auth-panel .input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+.auth-panel .btn-primary { min-height: 50px; border-radius: 10px; font-size: 1.02rem; box-shadow: 0 6px 16px rgba(47, 122, 91, 0.25); transition: background 0.15s, transform 0.1s; }
+.auth-panel .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+.auth-foot { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+
+@keyframes auth-fade-in { to { opacity: 1; } }
+@keyframes auth-zoom { to { transform: scale(1); } }
+@keyframes auth-rise { to { opacity: 1; transform: none; } }
+
+/* Phone and small tablet: photo band at the top, fading into the page. */
+@media (max-width: 860px) {
+  .auth-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .auth-hero { height: 230px; }
+  .auth-hero-shade { background: linear-gradient(to bottom, rgba(10, 40, 34, 0.25) 0%, rgba(10, 40, 34, 0.1) 40%, var(--bg) 100%); }
+  .auth-hero-text { display: none; }
+  .auth-main { align-items: flex-start; padding: 0 1.25rem 2.5rem; margin-top: -72px; position: relative; }
+  .auth-panel { background: var(--surface); border-radius: 18px; padding: 1.75rem 1.4rem; box-shadow: 0 10px 30px rgba(14, 59, 53, 0.12); }
+  .auth-brand-mobile { display: flex; margin-bottom: 1.25rem; }
+  .auth-panel h1 { font-size: 1.65rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-hero-img, .auth-hero-text, .auth-panel { animation: none; opacity: 1; transform: none; }
+}

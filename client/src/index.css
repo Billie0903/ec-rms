@@ -255,6 +255,8 @@ textarea.input { resize: vertical; min-height: 80px; }
 
 /* ---- Photos (staff side) ---- */
 .avatar-sm { width: 36px; height: 36px; font-size: 0.8rem; }
+.avatar-xs { width: 28px; height: 28px; font-size: 0.7rem; }
+.name-with-avatar { display: inline-flex; align-items: center; gap: 0.5rem; }
 .avatar-xl { width: 88px; height: 88px; font-size: 1.6rem; }
 .name-cell { display: inline-flex; align-items: center; gap: 0.6rem; }
 .resident-heading { display: flex; align-items: center; gap: 1rem; }
@@ -294,3 +296,14 @@ textarea.input { resize: vertical; min-height: 80px; }
 }
 .password-input .password-toggle:hover { color: var(--primary); }
 .password-input .password-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* ---- Account photos ---- */
+.account-photo { display: flex; gap: 1.25rem; align-items: flex-start; max-width: 460px; }
+.account-photo p { margin-top: 0; }
+.topbar-me { display: inline-flex; align-items: center; gap: 0.5rem; background: none; border: 0; padding: 0.15rem 0.35rem; border-radius: 999px; font: inherit; color: inherit; cursor: pointer; }
+.topbar-me:hover { background: var(--primary-soft); }
+.nurse-card .nurse-head { display: flex; align-items: center; gap: 0.6rem; }
+.family-nurse { display: flex; align-items: center; gap: 0.9rem; }
+.family-nurse p { margin: 0; }
+.record-list li.with-avatar { justify-content: flex-start; align-items: flex-start; }
+.record-list li.with-avatar > .avatar + div { flex: 1; }

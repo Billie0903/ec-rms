@@ -1,10 +1,10 @@
 import { pool } from '../config/db.js';
-import { residentPhotoUrlSql } from '../utils/photoUrls.js';
+import { residentPhotoUrlSql, userPhotoUrlSql } from '../utils/photoUrls.js';
 import { CURRENT_BED_JOIN } from './resident.model.js';
 
 const SELECT = `
   SELECT rr.id, rr.resident_id AS residentId, rr.relative_user_id AS relativeUserId,
-         u.full_name AS fullName, u.email, u.phone, u.status AS accountStatus,
+         u.full_name AS fullName, u.email, u.phone, u.status AS accountStatus, ${userPhotoUrlSql('u')} AS photoUrl,
          rr.relationship, rr.access_level AS accessLevel, rr.photo_consent AS photoConsent,
          rr.is_emergency_contact AS isEmergencyContact, rr.is_legal_guardian AS isLegalGuardian,
          rr.consent_recorded_at AS consentRecordedAt, cb.full_name AS consentRecordedByName, rr.consent_note AS consentNote,

@@ -6,6 +6,7 @@ import { useToast } from '../../hooks/useToast.jsx';
 import { Alert, EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx';
 import { GENDER, ROOM_TYPE, STATUS } from '../../utils/labels.js';
 import { ROLE_LABELS, errorMessage } from '../../utils/messages.js';
+import { Avatar } from '../../components/Avatar.jsx';
 import './assignments.css';
 
 /**
@@ -53,8 +54,10 @@ export default function AssignmentsPage() {
       <div className="nurse-load">
         {data.nurses.map((n) => (
           <div key={n.id} className={`card nurse-card${n.residentCount > data.target ? ' over' : ''}`}>
-            <strong>{n.fullName}</strong>
-            <span className="muted">{ROLE_LABELS[n.role]}</span>
+            <div className="nurse-head">
+              <Avatar name={n.fullName} src={n.photoUrl} size="sm" />
+              <div><strong>{n.fullName}</strong><div className="muted small">{ROLE_LABELS[n.role]}</div></div>
+            </div>
             <span className="nurse-count">{n.residentCount} / {data.target}</span>
             <div className="load-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (n.residentCount / data.target) * 100)}%` }} /></div>
             <Link to={`/residents?nurseId=${n.id}`} className="btn btn-link">Xem danh sách</Link>

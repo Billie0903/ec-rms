@@ -6,6 +6,7 @@ import { Alert, Loading } from '../../components/StateViews.jsx';
 import { validateReset } from '../../validation/auth.js';
 import { errorMessage } from '../../utils/messages.js';
 import { PasswordInput } from '../../components/PasswordInput.jsx';
+import { AuthLayout } from '../../components/AuthLayout.jsx';
 
 const LINK_ERRORS = {
   NOT_FOUND: 'Đường dẫn đặt lại mật khẩu không hợp lệ.',
@@ -52,19 +53,19 @@ export default function ResetPasswordPage() {
 
   if (loadError) {
     return (
-      <div className="auth-page">
+      <AuthLayout>
         <div className="card auth-card">
           <h1>Đặt lại mật khẩu</h1>
           <Alert>{loadError}</Alert>
           <Link className="btn btn-primary btn-block" to="/forgot-password">Yêu cầu đường dẫn mới</Link>
           <Link className="btn btn-secondary btn-block" to="/login">Về trang đăng nhập</Link>
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="auth-page">
+    <AuthLayout>
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
         <h1>Đặt lại mật khẩu</h1>
         <p>Xin chào <strong>{info.fullName}</strong>, hãy chọn mật khẩu mới.</p>
@@ -78,6 +79,6 @@ export default function ResetPasswordPage() {
           {submitting ? 'Đang lưu…' : 'Lưu mật khẩu và đăng nhập'}
         </button>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

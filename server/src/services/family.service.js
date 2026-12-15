@@ -31,6 +31,8 @@ export async function familyView(residentId, link) {
   const resident = {
     id: r.id, fullName: r.fullName, age: r.age, gender: r.gender, room: r.room, photoUrl: r.photoUrl,
     status: r.status, admissionDate: r.admissionDate,
+    // Who looks after them: name, role and (optional) photo only.
+    primaryNurse: r.primaryNurseId ? { name: r.primaryNurseName, photoUrl: r.primaryNursePhotoUrl } : null,
   };
 
   const [schedules, summaries] = await Promise.all([

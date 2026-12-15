@@ -38,7 +38,11 @@ export function AuthProvider({ children }) {
     try { await authApi.logout(); } finally { setUser(null); }
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, activate, resetPassword, logout }), [user, loading, login, activate, resetPassword, logout]);
+  /** Replace the signed-in user after they change their own details (e.g. photo). */
+  const updateUser = useCallback((u) => setUser(u), []);
+
+  const value = useMemo(() => ({ user, loading, login, activate, resetPassword, logout, updateUser }),
+    [user, loading, login, activate, resetPassword, logout, updateUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -1,6 +1,7 @@
 import { pool } from '../config/db.js';
+import { userPhotoUrlSql } from '../utils/photoUrls.js';
 
-const PUBLIC_COLUMNS = 'id, full_name, email, phone, role, (COALESCE(is_owner, 0) = 1) AS is_owner, status, last_login_at, created_at, updated_at';
+const PUBLIC_COLUMNS = `id, full_name, email, phone, role, (COALESCE(is_owner, 0) = 1) AS is_owner, status, last_login_at, created_at, updated_at, ${userPhotoUrlSql('users')} AS photo_url`;
 
 export async function findById(id, db = pool) {
   const [rows] = await db.query(`SELECT ${PUBLIC_COLUMNS} FROM users WHERE id = ?`, [id]);
@@ -69,4 +70,13 @@ export async function findByIdWithHash(id, db = pool) {
 /** New password: sessions signed in before now stop working (see middlewares/auth.js). */
 export async function updatePasswordHash(id, passwordHash, db = pool) {
   await db.query('UPDATE users SET password_hash = ?, password_changed_at = NOW() WHERE id = ?', [passwordHash, id]);
+}
+
+export async function getPhotoFile(id, db = pool) {
+  const [rows] = await db.query('SELECT photo_file AS photoFile FROM users WHERE id = ?', [id]);
+  return rows[0]?.photoFile ?? null;
+}
+
+export async function setPhotoFile(id, fileName, db = pool) {
+  await db.query('UPDATE users SET photo_file = ? WHERE id = ?', [fileName, id]);
 }

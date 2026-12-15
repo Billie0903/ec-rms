@@ -4,6 +4,8 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { OWNER_LABEL, ROLE_LABELS } from '../utils/messages.js';
 import { can } from '../utils/permissions.js';
 import { ChangePasswordModal } from './ChangePasswordModal.jsx';
+import { AccountPhotoModal } from './AccountPhotoModal.jsx';
+import { Avatar } from './Avatar.jsx';
 import { NotificationBell } from '../features/notifications/NotificationBell.jsx';
 
 /** Menu items, each shown only to roles that hold its permission. */
@@ -24,6 +26,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
 
   async function handleLogout() {
     await logout();
@@ -37,7 +40,10 @@ export default function Layout() {
         <span className="brand">EC-RMS</span>
         <div className="topbar-user">
           {can(user, 'family.read') && <NotificationBell />}
-          <span className="user-name">{user.full_name}</span>
+          <button type="button" className="topbar-me" title="Ảnh đại diện" onClick={() => setPhotoModalOpen(true)}>
+            <Avatar name={user.full_name} src={user.photo_url} size="xs" />
+            <span className="user-name">{user.full_name}</span>
+          </button>
           <span className="badge">{user.is_owner ? `${ROLE_LABELS.admin} · ${OWNER_LABEL}` : ROLE_LABELS[user.role]}</span>
           <button type="button" className="btn btn-link" onClick={() => setPasswordModalOpen(true)}>Đổi mật khẩu</button>
           <button className="btn btn-link" onClick={handleLogout}>Đăng xuất</button>
@@ -55,6 +61,7 @@ export default function Layout() {
       </main>
 
       <ChangePasswordModal open={passwordModalOpen} onClose={() => setPasswordModalOpen(false)} />
+      <AccountPhotoModal open={photoModalOpen} target={user} onClose={() => setPhotoModalOpen(false)} />
     </div>
   );
 }
