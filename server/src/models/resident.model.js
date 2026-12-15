@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { pool } from '../config/db.js';
-import { residentPhotoUrlSql } from '../utils/photoUrls.js';
+import { residentPhotoUrlSql, userPhotoUrlSql } from '../utils/photoUrls.js';
 
 /** Joins a resident's current bed (if any). Use with alias r for residents. */
 export const CURRENT_BED_JOIN = `
@@ -15,7 +15,7 @@ const SELECT = `
          r.admission_date AS admissionDate, r.status, r.mobility_level AS mobilityLevel, r.fall_risk AS fallRisk,
          r.diet_notes AS dietNotes, r.cognitive_status AS cognitiveStatus, r.primary_doctor AS primaryDoctor,
          r.preferred_hospital AS preferredHospital, r.archived_at AS archivedAt,
-         r.primary_nurse_id AS primaryNurseId, pn.full_name AS primaryNurseName,
+         r.primary_nurse_id AS primaryNurseId, pn.full_name AS primaryNurseName, ${userPhotoUrlSql('pn')} AS primaryNursePhotoUrl,
          r.created_at AS createdAt, r.updated_at AS updatedAt
     FROM residents r${CURRENT_BED_JOIN}
     LEFT JOIN users pn ON pn.id = r.primary_nurse_id`;

@@ -3,6 +3,7 @@ import { adminApi } from '../../api/admin.js';
 import { useFetch } from '../../hooks/useFetch.js';
 import { useToast } from '../../hooks/useToast.jsx';
 import { Badge } from '../../components/Badge.jsx';
+import { Avatar } from '../../components/Avatar.jsx';
 import { CopyLink } from '../../components/CopyLink.jsx';
 import { FormField } from '../../components/FormField.jsx';
 import { Modal } from '../../components/Modal.jsx';
@@ -47,7 +48,8 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
       ) : (
         <ul className="record-list">
           {data.map((l) => (
-            <li key={l.id} className={l.active ? undefined : 'inactive'}>
+            <li key={l.id} className={l.active ? 'with-avatar' : 'with-avatar inactive'}>
+              <Avatar name={l.fullName} src={l.photoUrl} size="sm" />
               <div>
                 <strong>{l.fullName}</strong> · {l.relationship}{' '}
                 <Badge value={l.accessLevel === 'full' ? 'approved' : 'cancelled'} label={`Quyền ${ACCESS_LEVEL[l.accessLevel].toLowerCase()}`} />

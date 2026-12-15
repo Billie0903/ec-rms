@@ -9,6 +9,8 @@ import { Badge } from '../../components/Badge.jsx';
 import { CopyLink } from '../../components/CopyLink.jsx';
 import { FormField } from '../../components/FormField.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { Avatar } from '../../components/Avatar.jsx';
+import { AccountPhotoModal } from '../../components/AccountPhotoModal.jsx';
 import { Alert, EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx';
 import { ACCOUNT_STATUS, formatDate, options } from '../../utils/labels.js';
 import { OWNER_LABEL, ROLE_LABELS, errorMessage } from '../../utils/messages.js';
@@ -26,6 +28,7 @@ export default function UsersPage() {
   const { data, loading, error, reload } = useFetch(() => adminApi.listUsers({ role, q: dq }), [role, dq]);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [photoFor, setPhotoFor] = useState(null);
   const [inviteResult, setInviteResult] = useState(null);
   const [resetResult, setResetResult] = useState(null);
 
@@ -68,7 +71,7 @@ export default function UsersPage() {
           <tbody>
             {data.map((u) => (
               <tr key={u.id}>
-                <td data-label="Họ tên"><strong>{u.full_name}</strong>{u.id === me.id && <span className="muted"> (bạn)</span>}
+                <td data-label="Họ tên"><span className="name-with-avatar"><Avatar name={u.full_name} src={u.photo_url} size="sm" /><span><strong>{u.full_name}</strong>{u.id === me.id && <span className="muted"> (bạn)</span>}</span></span>
                   {u.role === 'relative' && <div className="muted small">{u.linkedResidents} người được liên kết</div>}</td>
                 <td data-label="Email">{u.email || '—'}</td>
                 <td data-label="Điện thoại">{formatPhone(u.phone)}</td>
@@ -79,6 +82,7 @@ export default function UsersPage() {
                 <td data-label="">
                   <div className="row-actions">
                     {(!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setEditing(u)}>Sửa</button>}
+                    {(!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setPhotoFor(u)}>Ảnh</button>}
                     {u.status === 'invited' && <button className="btn btn-link" onClick={() => resend(u)}>Gửi lại link</button>}
                     {u.status === 'active' && (!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => resetLink(u)}>Đặt lại mật khẩu</button>}
                   </div>
@@ -93,6 +97,7 @@ export default function UsersPage() {
         onCreated={(res) => { setCreating(false); setInviteResult({ ...res, name: res.user.full_name }); reload(); }} />
       <EditUserModal user={editing} isSelf={editing?.id === me.id} onClose={() => setEditing(null)}
         onSaved={() => { setEditing(null); toast('Đã cập nhật tài khoản.'); reload(); }} />
+      <AccountPhotoModal open={Boolean(photoFor)} target={photoFor} onClose={() => setPhotoFor(null)} onSaved={reload} />
       <Modal open={Boolean(inviteResult)} title={`Đường dẫn kích hoạt cho ${inviteResult?.name ?? ''}`} onClose={() => setInviteResult(null)}>
         {inviteResult && <CopyLink link={inviteResult.activationLink} emailSent={inviteResult.emailSent} hasEmail={inviteResult.hasEmail ?? Boolean(inviteResult.user?.email)} />}
         <div className="actions"><button className="btn btn-secondary" onClick={() => setInviteResult(null)}>Xong</button></div>

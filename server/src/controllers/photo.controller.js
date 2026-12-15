@@ -1,4 +1,5 @@
 import * as photos from '../services/photo.service.js';
+import * as userPhotos from '../services/userPhoto.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { created, noContent, ok } from '../utils/response.js';
 
@@ -19,3 +20,10 @@ const sendImage = (res, path) => new Promise((resolve, reject) => {
 
 export const serveResidentPhoto = async (req, res) => sendImage(res, await photos.residentPhotoPath(req.valid.params.id, req.user));
 export const servePhotoUpdate = async (req, res) => sendImage(res, await photos.photoUpdatePath(req.valid.params.id, req.user));
+
+// ---------- Account photos (staff and relatives) ----------
+export const setMyPhoto = async (req, res) => ok(res, { user: await userPhotos.setPhoto(req.user.id, req.file, req.user, req.ip) });
+export const removeMyPhoto = async (req, res) => ok(res, { user: await userPhotos.removePhoto(req.user.id, req.user, req.ip) });
+export const setUserPhoto = async (req, res) => ok(res, await userPhotos.setPhoto(req.valid.params.id, req.file, req.user, req.ip));
+export const removeUserPhoto = async (req, res) => ok(res, await userPhotos.removePhoto(req.valid.params.id, req.user, req.ip));
+export const serveUserPhoto = async (req, res) => sendImage(res, await userPhotos.photoPath(req.valid.params.id, req.user));

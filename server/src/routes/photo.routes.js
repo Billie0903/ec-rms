@@ -31,3 +31,14 @@ export const fileRoutes = Router();
 fileRoutes.use(authenticate);
 fileRoutes.get('/residents/:id/photo', validate({ params: idParam }), photos.serveResidentPhoto);
 fileRoutes.get('/photo-updates/:id', validate({ params: idParam }), photos.servePhotoUpdate);
+fileRoutes.get('/users/:id/photo', validate({ params: idParam }), photos.serveUserPhoto);
+
+/** /api/auth/me/photo: every signed-in user can set or remove their own (optional) photo. */
+export const myPhotoRoutes = Router();
+myPhotoRoutes.put('/', authenticate, uploadPhoto, requireFile, photos.setMyPhoto);
+myPhotoRoutes.delete('/', authenticate, photos.removeMyPhoto);
+
+/** /api/users/:id/photo: an Admin sets or removes someone else's photo. */
+export const userPhotoRoutes = Router();
+userPhotoRoutes.put('/:id/photo', authenticate, requirePermission('users.manage'), validate({ params: idParam }), uploadPhoto, requireFile, photos.setUserPhoto);
+userPhotoRoutes.delete('/:id/photo', authenticate, requirePermission('users.manage'), validate({ params: idParam }), photos.removeUserPhoto);

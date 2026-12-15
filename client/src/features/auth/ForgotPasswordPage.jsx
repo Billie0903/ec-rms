@@ -5,6 +5,7 @@ import { FormField } from '../../components/FormField.jsx';
 import { Alert } from '../../components/StateViews.jsx';
 import { validateForgot } from '../../validation/auth.js';
 import { errorMessage } from '../../utils/messages.js';
+import { AuthLayout } from '../../components/AuthLayout.jsx';
 
 /**
  * "Quên mật khẩu?": an account with an email gets a reset link by email.
@@ -37,7 +38,7 @@ export default function ForgotPasswordPage() {
 
   if (done) {
     return (
-      <div className="auth-page">
+      <AuthLayout>
         <div className="card auth-card">
           <h1>Kiểm tra email của bạn</h1>
           <p>Nếu tài khoản có email, chúng tôi vừa gửi đường dẫn đặt lại mật khẩu. Đường dẫn có hiệu lực 60 phút và chỉ dùng được một lần. Hãy xem cả thư mục Spam.</p>
@@ -50,12 +51,12 @@ export default function ForgotPasswordPage() {
           </div>
           <Link className="btn btn-secondary btn-block" to="/login">Về trang đăng nhập</Link>
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="auth-page">
+    <AuthLayout>
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
         <h1>Quên mật khẩu</h1>
         <p className="muted">Nhập email hoặc số điện thoại bạn dùng để đăng nhập.</p>
@@ -67,6 +68,6 @@ export default function ForgotPasswordPage() {
         </button>
         <p className="small"><Link to="/login">← Quay lại đăng nhập</Link></p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

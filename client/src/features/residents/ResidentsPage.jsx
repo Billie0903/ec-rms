@@ -126,7 +126,9 @@ export default function ResidentsPage() {
                   <td data-label="Họ tên"><span className="name-cell"><Avatar name={r.fullName} src={r.photoUrl} size="sm" /><strong>{r.fullName}</strong></span></td>
                   <td data-label="Tuổi">{r.age}</td>
                   <td data-label="Giường">{r.bedCode || <span className="muted">Chưa xếp</span>}</td>
-                  <td data-label="Điều dưỡng">{r.primaryNurseName || <span className="muted">Chưa phân công</span>}</td>
+                  <td data-label="Điều dưỡng">{r.primaryNurseName
+                    ? <span className="name-with-avatar"><Avatar name={r.primaryNurseName} src={r.primaryNursePhotoUrl} size="xs" />{r.primaryNurseName}</span>
+                    : <span className="muted">Chưa phân công</span>}</td>
                   <td data-label="Ngày nhập viện">{formatDate(r.admissionDate)}</td>
                   <td data-label="Nguy cơ té ngã"><Badge value={r.fallRisk} label={FALL_RISK[r.fallRisk]} /></td>
                   <td data-label="Tình trạng"><Badge value={r.status} label={STATUS[r.status]} /></td>

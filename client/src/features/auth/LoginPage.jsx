@@ -6,6 +6,7 @@ import { Alert } from '../../components/StateViews.jsx';
 import { validateLogin } from '../../validation/auth.js';
 import { errorMessage } from '../../utils/messages.js';
 import { PasswordInput } from '../../components/PasswordInput.jsx';
+import { AuthLayout } from '../../components/AuthLayout.jsx';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -41,10 +42,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="auth-page">
+    <AuthLayout>
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
-        <h1>Đăng nhập</h1>
-        <p className="muted">Hệ thống quản lý người cao tuổi</p>
+        <h1>Chào mừng trở lại</h1>
+        <p className="muted">Đăng nhập để tiếp tục vào EC-RMS.</p>
 
         <Alert>{formError}</Alert>
 
@@ -58,6 +59,6 @@ export default function LoginPage() {
         </button>
         <p className="muted small">Người thân chưa có tài khoản? Trung tâm sẽ gửi đường dẫn kích hoạt qua email hoặc Zalo.</p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

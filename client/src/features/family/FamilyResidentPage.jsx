@@ -9,6 +9,7 @@ import { errorMessage } from '../../utils/messages.js';
 import PhotoTimeline from './PhotoTimeline.jsx';
 import { aiApi } from '../../api/ai.js';
 import { AiSummaryBox } from '../ai/AiSummaryBox.jsx';
+import { Avatar } from '../../components/Avatar.jsx';
 import { useAiEnabled } from '../ai/useAiStatus.js';
 
 
@@ -40,6 +41,17 @@ export default function FamilyResidentPage() {
           <Badge value={r.status} label={STATUS[r.status]} />
         </div>
       </div>
+
+      {r.primaryNurse && (
+        <div className="card family-nurse">
+          <Avatar name={r.primaryNurse.name} src={r.primaryNurse.photoUrl} size="lg" />
+          <div>
+            <p className="muted small">Điều dưỡng phụ trách</p>
+            <p><strong>{r.primaryNurse.name}</strong></p>
+            <p className="muted small">Người theo dõi sức khỏe và thuốc của cụ hằng ngày.</p>
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <h2 className="h2">Tóm tắt tuần</h2>

@@ -26,6 +26,7 @@ CREATE TABLE users (
   status         ENUM('invited','active','disabled') NOT NULL DEFAULT 'invited',
   last_login_at  DATETIME NULL,
   password_changed_at DATETIME NULL COMMENT 'Sessions issued before this are signed out',
+  photo_file     VARCHAR(100) NULL COMMENT 'Profile photo in UPLOAD_DIR; optional',
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email),
