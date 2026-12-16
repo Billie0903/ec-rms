@@ -6,6 +6,7 @@ A web app for an elderly care center to manage residents' care records, with a p
 
 - Spec: [`docs/SPEC.md`](docs/SPEC.md)
 - Database design and ERD: [`docs/ERD.md`](docs/ERD.md)
+- Put the demo online: [`docs/DEPLOY.md`](docs/DEPLOY.md)
 
 ## Requirements
 

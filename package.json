@@ -1,0 +1,12 @@
+{
+  "name": "ec-rms",
+  "private": true,
+  "description": "Root scripts for hosting the whole app as one service (see docs/DEPLOY.md).",
+  "scripts": {
+    "build": "npm ci --prefix server && npm ci --prefix client --include=dev && npm run build --prefix client",
+    "start": "npm start --prefix server"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
