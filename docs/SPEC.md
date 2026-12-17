@@ -77,15 +77,9 @@ Records are never hard-deleted in normal use. "Delete" means **archive**.
 
 Status changes such as *hospital*, *discharged* or *deceased* are ordinary edits and don't need approval.
 
-### 2.3 AI summaries (Gemini, optional)
+### 2.3 AI summaries (removed)
 
-Turned on by `GEMINI_API_KEY`; without it the AI buttons are hidden and everything else works.
-
-- **Staff ("Tóm tắt" tab, clinical staff):** "Tóm tắt bằng AI" summarises the last 7, 14 or 30 days of the record (vitals with out-of-range flags, care notes, refused or missed doses, medicine changes, upcoming schedule) in three parts for shift handover: overall, needs attention, coming up.
-- **Weekly summary for families:** staff write it in the same tab (save as draft, or save and send). "Soạn nháp bằng AI" drafts it from that week's family-visible notes, vitals and activities; staff must read and edit it before sending, and it is stored with `source = 'ai'`.
-- **Relatives:** "Tóm tắt cho tôi" on the family page summarises only what that relative's access level already shows them, with a note that it was written by AI and to call the center if anything is unclear.
-- **Privacy:** the resident's name, phone numbers, staff and relative names and the room are never sent. Results are cached for 24 hours per set of facts (`ai_summaries`), and each person may ask for 20 per hour. The audit log records who asked, never the text.
-- **Free tier warning:** on Gemini's free tier Google may read and keep what is sent, so the free tier is only for the fake demo data. Real residents need a billing-enabled (paid) key.
+The Gemini AI summaries built for the class demo were removed on 18 Dec 2026 before the official deployment (Leah's decision). Weekly summaries for families are written by staff.
 
 ### 2.4 Keeping families informed (notifications and calls)
 
@@ -112,7 +106,7 @@ Titles, emails and Zalo text never contain a diagnosis, medicine name or vital s
 | Vital signs | blood pressure, pulse, temperature, SpO2, weight, blood sugar | Nurse | daily (weight weekly) |
 | Care notes | category (daily, health, incident, activity), note, visible to family? | Nurse | daily, incidents right away |
 | Schedule | activities, appointments, therapy, visits | Nurse | as planned |
-| Weekly summary | short text for the family | Nurse (AI draft) | weekly |
+| Weekly summary | short text for the family | Nurse | weekly |
 
 ---
 
@@ -188,7 +182,7 @@ Auth: JWT in an **httpOnly, Secure, SameSite=Lax cookie** (not localStorage). Pa
 | GET/POST | `/residents/:id/schedules` | staff | List / add |
 | PUT/DELETE | `/schedules/:id` | staff | Edit / remove |
 | GET | `/residents/:id/summaries` | staff | List summaries |
-| POST | `/residents/:id/summaries/generate` | staff | AI draft (week 3) |
+| POST | `/residents/:id/summaries` | staff | Write a weekly summary (draft or send) |
 | PUT | `/summaries/:id` | staff | Edit / publish |
 | GET | `/archive-requests?status=pending` | Admin | Approvals queue |
 | PATCH | `/archive-requests/:id` | Admin | Approve / reject |
@@ -203,10 +197,6 @@ Auth: JWT in an **httpOnly, Secure, SameSite=Lax cookie** (not localStorage). Pa
 | GET | `/audit-logs?actor=&entity=&from=&to=` | Admin | Audit log |
 | GET | `/family/residents` | Relative | My linked residents |
 | GET | `/family/residents/:id` | Relative | Detail, filtered by access level |
-| GET | `/ai/status` | Anyone signed in | Is AI on? (shows or hides the AI buttons) |
-| POST | `/residents/:id/ai-summary` | Clinical staff | AI handover summary, body `{ days: 7 \| 14 \| 30 }` |
-| POST | `/residents/:id/summaries/ai-draft` | Clinical staff | AI draft of a weekly summary, body `{ weekStart }` |
-| POST | `/family/residents/:id/ai-summary` | Relative | AI summary of what this relative may see |
 | GET | `/notifications?page=&unread=` | Anyone signed in | Own notifications (`meta.unread` = unread count) |
 | GET | `/notifications/unread-count` | Anyone signed in | Number for the bell |
 | POST | `/notifications/:id/read`, `/notifications/read-all` | Anyone signed in | Mark own notifications read |
@@ -261,7 +251,7 @@ The same rules are written once as schemas (Zod on the server, mirrored in React
 | Git with branches, every member commits | Feature branches and PRs; see §11 |
 | README: install, `.env`, run | [README](../README.md): database, backend, frontend, tests |
 | ERD | [docs/ERD.md](ERD.md), images [erd-overview.png](erd-overview.png) and [erd.png](erd.png) |
-| Bonus: AI feature | AI summaries for staff and relatives, and AI drafts of weekly summaries, with Gemini (§2.3) |
+| Bonus: AI feature | Built for the demo with Gemini, removed before the official deployment (§2.3) |
 | Bonus: public deploy | Planned: subdomain of the center's site |
 
 ---

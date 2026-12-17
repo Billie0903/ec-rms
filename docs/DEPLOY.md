@@ -33,7 +33,6 @@ the trial is verified.
    CLIENT_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
    CENTER_TZ=Asia/Ho_Chi_Minh
    CENTER_PHONE=0965 319 566
-   GEMINI_API_KEY=<optional: your key, for the AI summaries>
    SMTP_HOST=smtp.gmail.com
    SMTP_PORT=587
    SMTP_USER=<optional: the Gmail you use locally>
@@ -41,7 +40,7 @@ the trial is verified.
    SMTP_FROM="EC-RMS <same gmail address>"
    ```
 
-   Leave the optional ones out if you don't need them: AI buttons hide without a key, and reset
+   Leave the optional ones out if you don't need them: reset
    links show on screen without SMTP.
 5. **Settings → Networking → Generate Domain**. Port: `8080` if asked (Railway sets `PORT`).
 6. **Deployments → Redeploy** (or it redeploys by itself after the variables change). In
