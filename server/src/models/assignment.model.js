@@ -13,7 +13,7 @@ export async function listNurses(db = pool) {
        LEFT JOIN residents r ON r.primary_nurse_id = u.id AND r.status IN ${LIVING}
       WHERE u.role IN (?) AND u.status = 'active'
       GROUP BY u.id
-      ORDER BY FIELD(u.role, 'nurse', 'pharmacist', 'head_nurse'), u.full_name`,
+      ORDER BY FIELD(u.role, 'nurse', 'head_nurse'), u.full_name`,
     [NURSE_ROLES]);
   return rows;
 }
