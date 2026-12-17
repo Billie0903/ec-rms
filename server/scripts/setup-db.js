@@ -1,7 +1,7 @@
 // First-run database setup for a fresh hosted MySQL (used by the demo deployment).
-// If the database has no `users` table yet, it imports database/schema.sql and,
+// If the database has no accounts yet (no `users` table, or an empty one), it imports database/schema.sql and,
 // when DEMO_SEED=true, database/seed.sql (fake demo people, password Demo@1234).
-// It never touches a database that already has tables, so restarts keep the data.
+// It never touches a database that has accounts in it, so restarts keep the data.
 // Run by hand: npm run setup-db   (or automatically on start with DB_AUTO_SETUP=true)
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -39,13 +39,25 @@ export async function setupDatabase({ seed = process.env.DEMO_SEED === 'true' } 
     charset: 'utf8mb4',
   });
   try {
-    const [rows] = await conn.query(
-      'SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = ? AND table_name = ?',
-      [env.db.database, 'users'],
+    const [tables] = await conn.query(
+      'SELECT table_name AS name FROM information_schema.tables WHERE table_schema = ?',
+      [env.db.database],
     );
-    if (rows[0].n > 0) {
-      console.log(`Database ${env.db.database} already has tables; nothing imported.`);
+    let hasUsers = false;
+    if (tables.some((t) => t.name === 'users')) {
+      const [rows] = await conn.query(`SELECT COUNT(*) AS n FROM \`${env.db.database}\`.users`);
+      hasUsers = rows[0].n > 0;
+    }
+    if (hasUsers) {
+      console.log(`Database ${env.db.database} already has data; nothing imported.`);
     } else {
+      // No accounts yet: either a fresh database or an import that stopped halfway.
+      // Nothing real can be lost, so clear any leftover tables and import again.
+      if (tables.length > 0) {
+        console.log(`Clearing ${tables.length} leftover tables from an unfinished import...`);
+        const drops = tables.map((t) => `DROP TABLE IF EXISTS \`${env.db.database}\`.\`${t.name}\`;`).join('\n');
+        await conn.query(`SET FOREIGN_KEY_CHECKS = 0;\n${drops}\nSET FOREIGN_KEY_CHECKS = 1;`);
+      }
       console.log(`Importing schema.sql into ${env.db.database}...`);
       await conn.query(await readSql('schema.sql'));
       if (seed) {

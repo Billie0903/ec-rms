@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS bed_assignments (
   UNIQUE KEY uq_ba_current_resident (current_resident),
   UNIQUE KEY uq_ba_current_bed (current_bed),
   KEY idx_ba_resident (resident_id, start_at),
-  CONSTRAINT fk_ba_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ba_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE RESTRICT,
   CONSTRAINT fk_ba_bed      FOREIGN KEY (bed_id)      REFERENCES beds(id),
   CONSTRAINT fk_ba_creator  FOREIGN KEY (created_by)  REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT fk_ba_ender    FOREIGN KEY (ended_by)    REFERENCES users(id) ON DELETE SET NULL

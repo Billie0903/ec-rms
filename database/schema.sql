@@ -142,7 +142,7 @@ CREATE TABLE bed_assignments (
   UNIQUE KEY uq_ba_current_resident (current_resident),
   UNIQUE KEY uq_ba_current_bed (current_bed),
   KEY idx_ba_resident (resident_id, start_at),
-  CONSTRAINT fk_ba_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ba_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE RESTRICT,
   CONSTRAINT fk_ba_bed      FOREIGN KEY (bed_id)      REFERENCES beds(id),
   CONSTRAINT fk_ba_creator  FOREIGN KEY (created_by)  REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT fk_ba_ender    FOREIGN KEY (ended_by)    REFERENCES users(id) ON DELETE SET NULL
@@ -410,6 +410,6 @@ CREATE TABLE ai_summaries (
   created_by   INT UNSIGNED NULL,
   created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_ai_lookup (resident_id, audience, input_hash, created_at),
-  CONSTRAINT fk_ai_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ai_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE RESTRICT,
   CONSTRAINT fk_ai_creator  FOREIGN KEY (created_by)  REFERENCES users(id)     ON DELETE SET NULL
 ) ENGINE=InnoDB;
