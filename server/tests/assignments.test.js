@@ -7,7 +7,7 @@ process.env.JWT_SECRET = 'test-secret';
 const conn = { query: mock.fn(async () => [[{ id: 1 }]]) };
 const model = {
   listNurses: mock.fn(), findNurse: mock.fn(), countForNurse: mock.fn(), listLivingResidents: mock.fn(),
-  livingResidentsInRoom: mock.fn(), setPrimaryNurse: mock.fn(),
+  livingResidentsInRoom: mock.fn(), livingResidentsByIds: mock.fn(), setPrimaryNurse: mock.fn(),
 };
 const roomModel = { getSettings: mock.fn(), findRoom: mock.fn() };
 const residentModel = { findById: mock.fn() };
@@ -81,5 +81,25 @@ describe('assigning a primary nurse', () => {
     const result = await service.assignRoom(2, { nurseId: 3, acknowledgeOverTarget: true }, actor);
     assert.equal(result.changed, 3);
     assert.deepEqual(model.setPrimaryNurse.mock.calls[0].arguments[0], [5, 9, 10]);
+  });
+
+  it('assigns several chosen residents at once, skipping those she already has', async () => {
+    model.livingResidentsByIds.mock.mockImplementation(async () => [{ id: 1, primaryNurseId: 3 }, { id: 4, primaryNurseId: null }, { id: 7, primaryNurseId: 2 }]);
+    const result = await service.assignMany({ residentIds: [1, 4, 7], nurseId: 3 }, actor);
+    assert.equal(result.changed, 2);
+    assert.deepEqual(model.setPrimaryNurse.mock.calls[0].arguments.slice(0, 2), [[4, 7], 3]);
+  });
+
+  it('warns when a bulk assignment would go over the target', async () => {
+    model.countForNurse.mock.mockImplementation(async () => 7);
+    model.livingResidentsByIds.mock.mockImplementation(async () => [{ id: 4, primaryNurseId: null }, { id: 7, primaryNurseId: null }]);
+    await rejectsWith(service.assignMany({ residentIds: [4, 7], nurseId: 3 }, actor), 'OVER_TARGET');
+    assert.equal(model.setPrimaryNurse.mock.callCount(), 0);
+  });
+
+  it('changes nothing when every chosen resident already has that nurse', async () => {
+    model.livingResidentsByIds.mock.mockImplementation(async () => [{ id: 1, primaryNurseId: 3 }]);
+    assert.deepEqual(await service.assignMany({ residentIds: [1], nurseId: 3 }, actor), { changed: 0 });
+    assert.equal(model.setPrimaryNurse.mock.callCount(), 0);
   });
 });

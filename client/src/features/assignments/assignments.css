@@ -1,21 +1,75 @@
-.nurse-load { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
-.nurse-card { display: flex; flex-direction: column; gap: 0.2rem; padding: 1rem; }
-.nurse-count { font-size: 1.5rem; font-weight: 700; }
-.nurse-card.over .nurse-count { color: var(--danger); }
-.nurse-card.unassigned .nurse-count { color: #8a5300; }
-.load-bar { height: 6px; background: var(--bg); border-radius: 999px; overflow: hidden; }
-.load-bar span { display: block; height: 100%; background: var(--primary); }
-.nurse-card.over .load-bar span { background: var(--danger); }
-.nurse-card .btn-link { align-self: flex-start; padding-left: 0; }
+/* "Phân công điều dưỡng", option A: nurse chips, then one table grouped by room or nurse. */
+.assign-header { align-items: flex-start; }
+.assign-header p { margin: 0.15rem 0 0; }
 
-.assign-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0.75rem; align-items: start; }
-.assign-room { padding: 1rem; }
-.assign-room header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
-.assign-room h2 { font-size: 1.1rem; margin: 0; }
-.assign-room ul { list-style: none; margin: 0; padding: 0; }
-.assign-room li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
-.assign-room li select { width: auto; min-width: 12rem; }
-.room-assign { display: flex; gap: 0.4rem; }
-.room-assign select { width: auto; }
-.warning-box { background: #fff4e0; color: #8a5300; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; }
-.warning-box p { margin: 0 0 0.5rem; }
+.load-chips { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 0.9rem; }
+.load-chip { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0.75rem 0.25rem 0.3rem; border: 1px solid var(--border);
+  border-radius: 999px; background: var(--surface); font: inherit; font-size: 0.9rem; color: inherit; cursor: pointer; }
+.load-chip:hover { border-color: var(--primary); }
+.load-chip.on { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.load-chip b { font-variant-numeric: tabular-nums; }
+.load-chip.full b { color: #8a5300; }
+.load-chip.over b { color: var(--danger); }
+.load-chip.unassigned { padding-left: 0.75rem; }
+.load-chip.unassigned.has { background: #fff4e0; border-color: #e9c98d; color: #8a5300; }
+.load-chip.unassigned.has.on { box-shadow: inset 0 0 0 1px #c98a1a; }
+
+.assign-table { padding: 0; overflow: hidden; }
+.assign-toolbar, .bulk-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.6rem 0.75rem; min-height: 3.6rem; }
+.assign-toolbar { border-bottom: 1px solid var(--border); }
+.assign-toolbar .search { flex: 1 1 220px; }
+.assign-toolbar select { width: auto; flex: 0 1 200px; }
+.view-toggle { display: inline-flex; margin-left: auto; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.view-toggle button { border: 0; background: var(--surface); font: inherit; font-size: 0.88rem; padding: 0.45rem 0.8rem; cursor: pointer; color: var(--muted); }
+.view-toggle button.on { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.bulk-bar { background: var(--primary); color: #fff; }
+.bulk-bar select { width: auto; min-width: 14rem; border-color: transparent; }
+.bulk-bar .btn:not(.btn-link) { background: #fff; color: var(--primary); }
+.bulk-bar .btn-link { color: #fff; margin-left: auto; }
+
+.assign-grid { width: 100%; border-collapse: collapse; }
+.assign-grid th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); text-align: left; font-weight: 600;
+  padding: 0.5rem 0.75rem; background: #fafbf9; border-bottom: 1px solid var(--border); }
+.assign-grid td { padding: 0.4rem 0.75rem; border-bottom: 1px solid #eef1ee; vertical-align: middle; }
+.assign-grid tbody tr:not(.group-row):hover td { background: #f7faf8; }
+.assign-grid tr.selected td { background: #eef6f1; }
+.assign-grid .ag-cb { width: 2.5rem; }
+.assign-grid input[type="checkbox"] { width: 1.1rem; height: 1.1rem; vertical-align: middle; }
+.assign-grid .ag-bed { width: 6rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.assign-grid .ag-who a { color: var(--text); font-weight: 600; text-decoration: none; }
+.assign-grid .ag-who a:hover { color: var(--primary); text-decoration: underline; }
+.assign-grid .ag-flags { white-space: nowrap; }
+.assign-grid .ag-flags .pill + .pill { margin-left: 0.3rem; }
+.assign-grid .ag-nurse { width: 15.5rem; }
+.group-row td { background: #f3f6f3; font-size: 0.88rem; padding-top: 0.45rem; padding-bottom: 0.45rem; }
+.group-row td .avatar { vertical-align: middle; margin-right: 0.4rem; }
+.group-row.warn td { background: #fff4e0; color: #8a5300; }
+.nurse-select { width: 100%; padding-top: 0.35rem; padding-bottom: 0.35rem; font-size: 0.92rem; }
+.nurse-select.empty { border-color: #e9c98d; background: #fff4e0; color: #8a5300; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .assign-grid, .assign-grid tbody { display: block; width: 100%; }
+  .assign-grid thead { display: none; }
+  .assign-grid .group-row { display: flex; align-items: center; background: #f3f6f3; }
+  .assign-grid .group-row.warn { background: #fff4e0; }
+  .assign-grid .group-row td { display: block; border: 0; }
+  .assign-grid .group-row td:last-child { flex: 1; }
+  .assign-grid tr:not(.group-row) { display: grid; grid-template-columns: 2.5rem 1fr auto; padding: 0.4rem 0; border-bottom: 1px solid #eef1ee; }
+  .assign-grid tr:not(.group-row) td { border: 0; padding: 0.15rem 0.5rem; }
+  .assign-grid tr:not(.group-row) .ag-cb { grid-row: span 3; padding-top: 0.35rem; }
+  .assign-grid tr:not(.group-row) .ag-who { grid-column: 2; }
+  .assign-grid tr:not(.group-row) .ag-bed { grid-column: 3; grid-row: 1; width: auto; text-align: right; }
+  .assign-grid tr:not(.group-row) .ag-flags { grid-column: 2 / 4; white-space: normal; }
+  .assign-grid tr:not(.group-row) .ag-flags:empty { display: none; }
+  .assign-grid tr:not(.group-row) .ag-nurse { grid-column: 2 / 4; width: auto; }
+  .assign-grid .group-row td { padding: 0.45rem 0.5rem; }
+  .load-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2rem; }
+  .load-chip { flex: none; }
+  .assign-toolbar select { flex: 1 1 45%; }
+  .view-toggle { margin-left: 0; width: 100%; }
+  .view-toggle button { flex: 1; }
+  .bulk-bar select { flex: 1 1 100%; min-width: 0; }
+}
+
+.target-form label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+.target-form .input { max-width: 8rem; }

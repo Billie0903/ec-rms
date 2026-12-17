@@ -13,10 +13,11 @@ export async function overview() {
     const key = r.roomId ?? 'none';
     let room = rooms.find((x) => x.key === key);
     if (!room) {
-      room = { key, roomId: r.roomId, roomCode: r.roomCode, roomType: r.roomType, residents: [] };
+      room = { key, roomId: r.roomId, roomCode: r.roomCode, roomType: r.roomType, floor: r.floor, zone: r.zone, residents: [] };
       rooms.push(room);
     }
-    room.residents.push({ id: r.id, fullName: r.fullName, gender: r.gender, status: r.status, bedCode: r.bedCode, primaryNurseId: r.primaryNurseId });
+    room.residents.push({ id: r.id, fullName: r.fullName, gender: r.gender, status: r.status, mobilityLevel: r.mobilityLevel,
+      fallRisk: r.fallRisk, bedCode: r.bedCode, primaryNurseId: r.primaryNurseId });
   }
   return {
     target: settings.nurseTarget,
@@ -82,6 +83,25 @@ export async function assignRoom(roomId, { nurseId, acknowledgeOverTarget }, act
     const result = await assign(conn, ids, nurseId, acknowledgeOverTarget, settings);
     await audit.record({ actorId: actor.id, action: 'room.primary_nurse', entityType: 'room', entityId: roomId,
       after: { room: room.code, nurse: result?.nurse.fullName ?? null, residents: ids.length, overTarget: result?.overTarget ?? false }, ip }, conn);
+    return { changed: ids.length };
+  });
+}
+
+/**
+ * Give several chosen residents the same nurse (or none) in one step, from the
+ * filtered list. Residents who already have that nurse, or who no longer live
+ * here, are skipped; only the others count towards the target.
+ */
+export async function assignMany({ residentIds, nurseId, acknowledgeOverTarget }, actor, ip) {
+  return withTransaction(async (conn) => {
+    const living = await model.livingResidentsByIds(residentIds, conn);
+    const ids = living.filter((r) => r.primaryNurseId !== nurseId).map((r) => r.id);
+    if (!ids.length) return { changed: 0 };
+
+    const settings = await roomModel.getSettings(conn);
+    const result = await assign(conn, ids, nurseId, acknowledgeOverTarget, settings);
+    await audit.record({ actorId: actor.id, action: 'residents.primary_nurse', entityType: 'resident', entityId: null,
+      after: { residentIds: ids, nurse: result?.nurse.fullName ?? null, overTarget: result?.overTarget ?? false }, ip }, conn);
     return { changed: ids.length };
   });
 }
