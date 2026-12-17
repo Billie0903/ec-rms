@@ -1,50 +1,60 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { assignmentsApi } from '../../api/assignments.js';
+import { roomsApi } from '../../api/rooms.js';
 import { useFetch } from '../../hooks/useFetch.js';
 import { useToast } from '../../hooks/useToast.jsx';
+import { useAuth } from '../../hooks/useAuth.jsx';
+import { can } from '../../utils/permissions.js';
 import { Alert, EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx';
 import { Avatar } from '../../components/Avatar.jsx';
 import { Badge } from '../../components/Badge.jsx';
 import { Modal } from '../../components/Modal.jsx';
-import { FALL_RISK, GENDER, ROOM_TYPE, STATUS, options } from '../../utils/labels.js';
+import { FALL_RISK, STATUS } from '../../utils/labels.js';
 import { ROLE_LABELS, errorMessage } from '../../utils/messages.js';
-import { EMPTY_FILTERS, flatten, groupRows, locationOptions, matches, roomCoverage } from './filterAssignments.js';
+import { EMPTY_FILTERS, flatten, groupByNurse, groupByRoom, locLabel, locationOptions, matches } from './filterAssignments.js';
 import './assignments.css';
 
 /**
- * "Phân công điều dưỡng": the Head nurse gives each resident a primary nurse.
- * Left: each nurse's load (click one to see only their residents).
- * Right: filters, then residents grouped by khu → tầng → phòng. Tick residents
- * (or a whole room) and give them to one nurse from the bar at the bottom.
- * Going over the target (8) needs a confirmation.
+ * "Phân công điều dưỡng" (option A, table by room): one compact table of every
+ * resident living here, grouped by room or by nurse. Change one nurse from the
+ * row's dropdown, or tick rows / whole groups and use the green bar on top.
+ * Nurse chips above the table show each load and filter the table when clicked.
+ * Going over the target needs a confirmation; Admins can change the target here.
  */
 export default function AssignmentsPage() {
   const toast = useToast();
+  const { user } = useAuth();
   const { data, loading, error, reload } = useFetch(() => assignmentsApi.overview(), []);
   const [params, setParams] = useSearchParams();
   const [selected, setSelected] = useState(() => new Set());
   const [pending, setPending] = useState(null); // { residentIds, nurseId, warning } waiting for confirmation
   const [busy, setBusy] = useState(false);
+  const [targetOpen, setTargetOpen] = useState(false);
 
-  // Filters live in the URL so they survive refresh and the back button.
+  // Filters and the view live in the URL so they survive refresh and the back button.
   const filters = Object.fromEntries(Object.keys(EMPTY_FILTERS).map((k) => [k, params.get(k) ?? '']));
-  const setFilter = (key, value) => setParams((prev) => {
+  const view = params.get('view') === 'nurse' ? 'nurse' : 'room';
+  const setParam = (key, value) => setParams((prev) => {
     const next = new URLSearchParams(prev);
     if (value) next.set(key, value); else next.delete(key);
     return next;
   }, { replace: true });
+  const clearFilters = () => setParams(view === 'nurse' ? { view } : {}, { replace: true });
   const hasFilters = Object.values(filters).some(Boolean);
 
   const allRows = useMemo(() => (data ? flatten(data.rooms) : []), [data]);
-  const rows = allRows.filter((r) => matches(r, filters));
-  const sections = groupRows(rows);
-  const { zones, floors } = locationOptions(allRows);
 
   if (loading && !data) return <Loading />;
   if (error) return <ErrorState message={errorMessage(error)} onRetry={reload} />;
 
+  const rows = allRows.filter((r) => matches(r, filters));
+  const nursesShown = filters.nurse && filters.nurse !== 'none' ? data.nurses.filter((n) => String(n.id) === filters.nurse) : filters.nurse === 'none' ? [] : data.nurses;
+  const groups = view === 'nurse' ? groupByNurse(rows, nursesShown) : groupByRoom(rows);
+  const locations = locationOptions(allRows);
   const nurseName = (id) => data.nurses.find((n) => n.id === id)?.fullName;
+  const canSetTarget = can(user, 'rooms.manage');
+
   const toggle = (ids, on) => setSelected((prev) => {
     const next = new Set(prev);
     for (const id of ids) { if (on) next.add(id); else next.delete(id); }
@@ -63,8 +73,8 @@ export default function AssignmentsPage() {
         const { changed } = await assignmentsApi.assignMany({ residentIds, nurseId, acknowledgeOverTarget });
         toast(!changed ? 'Không có thay đổi: những người đã chọn đều đã như vậy.'
           : nurseId ? `Đã giao ${changed} người cho ${nurseName(nurseId)}.` : `Đã bỏ điều dưỡng phụ trách của ${changed} người.`);
-        setSelected(new Set());
       }
+      setSelected((prev) => { const next = new Set(prev); residentIds.forEach((id) => next.delete(id)); return next; });
       setPending(null);
       reload();
     } catch (err) {
@@ -77,141 +87,120 @@ export default function AssignmentsPage() {
 
   return (
     <section className="assign-page">
-      <div className="page-header">
-        <h1>Phân công điều dưỡng</h1>
+      <div className="page-header assign-header">
+        <div>
+          <h1>Phân công điều dưỡng</h1>
+          <p className="muted small">{allRows.length} người đang ở · mục tiêu {data.target} người / điều dưỡng · mọi điều dưỡng vẫn xem được tất cả hồ sơ</p>
+        </div>
+        {canSetTarget && <button className="btn btn-secondary" onClick={() => setTargetOpen(true)}>⚙ Mục tiêu: {data.target}</button>}
       </div>
-      <p className="muted">Mỗi người cao tuổi có một điều dưỡng phụ trách chính, tối đa {data.target} người cho mỗi điều dưỡng. Mọi điều dưỡng vẫn xem được hồ sơ của tất cả.</p>
 
       {data.nurses.length === 0 && <Alert type="info">Chưa có tài khoản điều dưỡng nào đang hoạt động. Quản trị viên tạo tài khoản trong mục Tài khoản.</Alert>}
 
-      <div className="assign-layout">
-        <aside className="nurse-panel" aria-label="Số người mỗi điều dưỡng phụ trách">
-          <h2 className="panel-title">Điều dưỡng</h2>
-          <div className="nurse-list">
-            {data.nurses.map((n) => {
-              const active = filters.nurse === String(n.id);
-              return (
-                <button key={n.id} type="button" aria-pressed={active}
-                  className={`nurse-chip${active ? ' active' : ''}${n.residentCount > data.target ? ' over' : ''}`}
-                  onClick={() => setFilter('nurse', active ? '' : String(n.id))}>
-                  <Avatar name={n.fullName} src={n.photoUrl} size="sm" />
-                  <span className="nurse-chip-text">
-                    <strong>{n.fullName}</strong>
-                    <span className="muted small">{ROLE_LABELS[n.role]}</span>
-                    <span className="load-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (n.residentCount / data.target) * 100)}%` }} /></span>
-                  </span>
-                  <span className="nurse-count">{n.residentCount}<span className="muted">/{data.target}</span></span>
-                </button>
-              );
-            })}
-            <button type="button" aria-pressed={filters.nurse === 'none'}
-              className={`nurse-chip unassigned${filters.nurse === 'none' ? ' active' : ''}${data.unassignedCount ? ' has' : ''}`}
-              onClick={() => setFilter('nurse', filters.nurse === 'none' ? '' : 'none')}>
-              <span className="avatar-placeholder" aria-hidden="true">?</span>
-              <span className="nurse-chip-text"><strong>Chưa phân công</strong><span className="muted small">người cao tuổi</span></span>
-              <span className="nurse-count">{data.unassignedCount}</span>
+      <div className="load-chips" role="group" aria-label="Số người mỗi điều dưỡng phụ trách. Bấm để lọc.">
+        {data.nurses.map((n) => {
+          const on = filters.nurse === String(n.id);
+          const tone = n.residentCount > data.target ? ' over' : n.residentCount === data.target ? ' full' : '';
+          return (
+            <button key={n.id} type="button" aria-pressed={on} className={`load-chip${on ? ' on' : ''}${tone}`}
+              title={`${n.fullName} · ${ROLE_LABELS[n.role]}`} onClick={() => setParam('nurse', on ? '' : String(n.id))}>
+              <Avatar name={n.fullName} src={n.photoUrl} size="xs" />
+              <span className="name">{n.fullName}</span>
+              <b>{n.residentCount}/{data.target}</b>
             </button>
-          </div>
-          <p className="muted small hint">Bấm vào một điều dưỡng để chỉ xem người họ phụ trách.</p>
-        </aside>
-
-        <div className="assign-main">
-          <div className="toolbar card">
-            <input className="input search" type="search" placeholder="Tìm tên, phòng hoặc giường…" aria-label="Tìm kiếm"
-              value={filters.q} onChange={(e) => setFilter('q', e.target.value)} />
-            <select className="input" aria-label="Lọc theo khu" value={filters.zone} onChange={(e) => setFilter('zone', e.target.value)}>
-              <option value="">Mọi khu</option>
-              {zones.map((z) => <option key={z} value={z}>{z === 'none' ? 'Chưa rõ khu' : `Khu ${z}`}</option>)}
-            </select>
-            <select className="input" aria-label="Lọc theo tầng" value={filters.floor} onChange={(e) => setFilter('floor', e.target.value)}>
-              <option value="">Mọi tầng</option>
-              {floors.map((f) => <option key={f} value={f}>{f === 'none' ? 'Chưa rõ tầng' : `Tầng ${f}`}</option>)}
-            </select>
-            <select className="input" aria-label="Lọc theo điều dưỡng" value={filters.nurse} onChange={(e) => setFilter('nurse', e.target.value)}>
-              <option value="">Mọi điều dưỡng</option>
-              <option value="none">Chưa phân công</option>
-              {data.nurses.map((n) => <option key={n.id} value={String(n.id)}>{n.fullName}</option>)}
-            </select>
-            <select className="input" aria-label="Lọc theo tình trạng" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
-              <option value="">Đang ở và nằm viện</option>
-              <option value="active">{STATUS.active}</option>
-              <option value="hospital">{STATUS.hospital}</option>
-            </select>
-            <select className="input" aria-label="Lọc theo nguy cơ té ngã" value={filters.fallRisk} onChange={(e) => setFilter('fallRisk', e.target.value)}>
-              <option value="">Mọi nguy cơ té ngã</option>
-              {options(FALL_RISK).map((o) => <option key={o.value} value={o.value}>Nguy cơ {o.label.toLowerCase()}</option>)}
-            </select>
-            {hasFilters && <button className="btn btn-link" onClick={() => setParams({}, { replace: true })}>Xóa bộ lọc</button>}
-          </div>
-
-          <div className="assign-summary">
-            <label className="checkbox">
-              <input type="checkbox" checked={allShownSelected} disabled={!shownIds.length}
-                onChange={(e) => toggle(shownIds, e.target.checked)} /> Chọn tất cả đang hiển thị
-            </label>
-            <span className="muted">Hiển thị {rows.length} / {allRows.length} người</span>
-          </div>
-
-          {allRows.length === 0 ? (
-            <EmptyState title="Chưa có người cao tuổi đang ở" />
-          ) : rows.length === 0 ? (
-            <EmptyState title="Không có ai khớp bộ lọc" action={<button className="btn btn-secondary" onClick={() => setParams({}, { replace: true })}>Xóa bộ lọc</button>} />
-          ) : (
-            sections.map((section) => (
-              <div key={section.key} className="assign-section">
-                <h2 className="section-title">{section.title}</h2>
-                {section.rooms.map((room) => {
-                  const roomIds = room.residents.map((r) => r.id);
-                  const roomSelected = roomIds.every((id) => selected.has(id));
-                  return (
-                    <article key={room.key} className="card assign-room">
-                      <header>
-                        <label className="checkbox room-check">
-                          <input type="checkbox" checked={roomSelected} aria-label={`Chọn cả phòng ${room.roomCode ?? ''}`}
-                            onChange={(e) => toggle(roomIds, e.target.checked)} />
-                          <span className="room-name">{room.roomCode ? `Phòng ${room.roomCode}` : 'Chưa xếp giường'}</span>
-                        </label>
-                        {room.roomType && <span className="muted small">{ROOM_TYPE[room.roomType]}</span>}
-                        <span className="coverage">
-                          {roomCoverage(room.residents, nurseName).map((c) => (
-                            <span key={c.name} className={`coverage-tag${c.unassigned ? ' warn' : ''}`}>{c.name} · {c.n}</span>
-                          ))}
-                        </span>
-                      </header>
-                      <ul>
-                        {room.residents.map((r) => (
-                          <li key={r.id} className={selected.has(r.id) ? 'selected' : ''}>
-                            <input type="checkbox" checked={selected.has(r.id)} aria-label={`Chọn ${r.fullName}`}
-                              onChange={(e) => toggle([r.id], e.target.checked)} />
-                            <div className="resident-cell">
-                              <Link to={`/residents/${r.id}`}><strong>{r.fullName}</strong></Link>
-                              <span className="muted small">{r.bedCode ?? 'chưa có giường'} · {GENDER[r.gender]}</span>
-                            </div>
-                            <div className="tags">
-                              {r.status !== 'active' && <Badge value={r.status} label={STATUS[r.status]} />}
-                              {r.fallRisk && r.fallRisk !== 'low' && <Badge value={r.fallRisk} label={`Té ngã: ${FALL_RISK[r.fallRisk].toLowerCase()}`} />}
-                            </div>
-                            <select className={`input nurse-select${r.primaryNurseId ? '' : ' empty'}`} aria-label={`Điều dưỡng phụ trách ${r.fullName}`} disabled={busy}
-                              value={r.primaryNurseId ?? ''} onChange={(e) => save([r.id], e.target.value ? Number(e.target.value) : null)}>
-                              <option value="">Chưa phân công</option>
-                              {data.nurses.map((n) => <option key={n.id} value={n.id}>{n.fullName} ({n.residentCount}/{data.target})</option>)}
-                            </select>
-                          </li>
-                        ))}
-                      </ul>
-                    </article>
-                  );
-                })}
-              </div>
-            ))
-          )}
-        </div>
+          );
+        })}
+        <button type="button" aria-pressed={filters.nurse === 'none'}
+          className={`load-chip unassigned${filters.nurse === 'none' ? ' on' : ''}${data.unassignedCount ? ' has' : ''}`}
+          onClick={() => setParam('nurse', filters.nurse === 'none' ? '' : 'none')}>
+          <b>{data.unassignedCount}</b> chưa phân công
+        </button>
       </div>
 
-      {selected.size > 0 && (
-        <BulkBar count={selected.size} nurses={data.nurses} target={data.target} busy={busy}
-          onAssign={(nurseId) => save([...selected], nurseId)} onClear={() => setSelected(new Set())} />
-      )}
+      <div className="assign-table card">
+        {selected.size > 0 ? (
+          <BulkBar count={selected.size} nurses={data.nurses} target={data.target} busy={busy}
+            onAssign={(nurseId) => save([...selected], nurseId)} onClear={() => setSelected(new Set())} />
+        ) : (
+          <div className="assign-toolbar">
+            <input className="input search" type="search" placeholder="Tìm tên, phòng hoặc giường…" aria-label="Tìm kiếm"
+              value={filters.q} onChange={(e) => setParam('q', e.target.value)} />
+            <select className="input" aria-label="Lọc theo khu và tầng" value={filters.loc} onChange={(e) => setParam('loc', e.target.value)}>
+              <option value="">Mọi khu · tầng</option>
+              {locations.map((l) => <option key={l} value={l}>{locLabel(l)}</option>)}
+            </select>
+            <select className="input" aria-label="Lọc theo lưu ý" value={filters.flag} onChange={(e) => setParam('flag', e.target.value)}>
+              <option value="">Mọi lưu ý</option>
+              <option value="hospital">{STATUS.hospital}</option>
+              <option value="fall_high">Té ngã: cao</option>
+              <option value="fall_medium">Té ngã: trung bình trở lên</option>
+            </select>
+            {hasFilters && <button className="btn btn-link" onClick={clearFilters}>Xóa lọc</button>}
+            <div className="view-toggle" role="tablist" aria-label="Cách nhóm">
+              {[['room', 'Theo phòng'], ['nurse', 'Theo điều dưỡng']].map(([v, label]) => (
+                <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''}
+                  onClick={() => setParam('view', v === 'room' ? '' : v)}>{label}</button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {allRows.length === 0 ? (
+          <EmptyState title="Chưa có người cao tuổi đang ở" />
+        ) : rows.length === 0 && view === 'room' ? (
+          <EmptyState title="Không có ai khớp bộ lọc" action={<button className="btn btn-secondary" onClick={clearFilters}>Xóa lọc</button>} />
+        ) : (
+          <table className="assign-grid">
+            <thead>
+              <tr>
+                <th className="ag-cb"><input type="checkbox" aria-label="Chọn tất cả đang hiển thị" checked={allShownSelected} disabled={!shownIds.length}
+                  onChange={(e) => toggle(shownIds, e.target.checked)} /></th>
+                <th className="ag-bed">Giường</th>
+                <th>Người cao tuổi</th>
+                <th className="ag-flags">Lưu ý</th>
+                <th className="ag-nurse">Điều dưỡng phụ trách</th>
+              </tr>
+            </thead>
+            {groups.map((g) => {
+              const ids = g.rows.map((r) => r.id);
+              const groupSelected = ids.length > 0 && ids.every((id) => selected.has(id));
+              return (
+                <tbody key={g.key}>
+                  <tr className={`group-row${g.unassigned ? ' warn' : ''}`}>
+                    <td className="ag-cb"><input type="checkbox" aria-label={`Chọn ${g.title}`} checked={groupSelected} disabled={!ids.length}
+                      onChange={(e) => toggle(ids, e.target.checked)} /></td>
+                    <td colSpan={4}>
+                      {g.nurse && <Avatar name={g.nurse.fullName} src={g.nurse.photoUrl} size="xs" />}
+                      <strong>{g.title}</strong>
+                      <span className="muted"> · {g.nurse ? `${g.nurse.residentCount}/${data.target} người` : g.sub ? `${g.sub} · ${g.rows.length} người` : `${g.rows.length} người`}</span>
+                    </td>
+                  </tr>
+                  {g.rows.length === 0 && <tr><td /><td colSpan={4} className="muted small">Chưa phụ trách ai.</td></tr>}
+                  {g.rows.map((r) => (
+                    <tr key={r.id} className={selected.has(r.id) ? 'selected' : ''}>
+                      <td className="ag-cb"><input type="checkbox" aria-label={`Chọn ${r.fullName}`} checked={selected.has(r.id)}
+                        onChange={(e) => toggle([r.id], e.target.checked)} /></td>
+                      <td className="ag-bed">{r.bedCode ?? '—'}</td>
+                      <td className="ag-who"><Link to={`/residents/${r.id}`}>{r.fullName}</Link></td>
+                      <td className="ag-flags">
+                        {r.status === 'hospital' && <Badge value="hospital" label={STATUS.hospital} />}
+                        {r.fallRisk && r.fallRisk !== 'low' && <Badge value={r.fallRisk} label={`Té ngã: ${FALL_RISK[r.fallRisk].toLowerCase()}`} />}
+                      </td>
+                      <td className="ag-nurse">
+                        <select className={`input nurse-select${r.primaryNurseId ? '' : ' empty'}`} aria-label={`Điều dưỡng phụ trách ${r.fullName}`} disabled={busy}
+                          value={r.primaryNurseId ?? ''} onChange={(e) => save([r.id], e.target.value ? Number(e.target.value) : null)}>
+                          <option value="">Chưa phân công</option>
+                          {data.nurses.map((n) => <option key={n.id} value={n.id}>{n.fullName} ({n.residentCount}/{data.target})</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              );
+            })}
+          </table>
+        )}
+      </div>
 
       <Modal open={!!pending} title="Vượt mục tiêu phân công" onClose={() => setPending(null)}>
         {pending && (
@@ -224,24 +213,63 @@ export default function AssignmentsPage() {
           </>
         )}
       </Modal>
+
+      {canSetTarget && (
+        <TargetModal open={targetOpen} target={data.target} onClose={() => setTargetOpen(false)}
+          onSaved={(t) => { setTargetOpen(false); toast(`Đã đổi mục tiêu thành ${t} người / điều dưỡng.`); reload(); }} />
+      )}
     </section>
   );
 }
 
-/** Sticky bar once residents are ticked: give them all to one nurse. */
+/** Replaces the toolbar once rows are ticked: give them all to one nurse. */
 function BulkBar({ count, nurses, target, busy, onAssign, onClear }) {
   const [nurseId, setNurseId] = useState('');
   return (
     <div className="bulk-bar" role="region" aria-label="Phân công người đã chọn">
-      <strong>Đã chọn {count} người</strong>
+      <strong>Đã chọn {count}</strong>
       <select className="input" aria-label="Giao cho điều dưỡng" value={nurseId} onChange={(e) => setNurseId(e.target.value)}>
         <option value="">Giao cho…</option>
         {nurses.map((n) => <option key={n.id} value={n.id}>{n.fullName} ({n.residentCount}/{target})</option>)}
         <option value="none">Bỏ phân công</option>
       </select>
-      <button className="btn btn-primary" disabled={busy || !nurseId}
-        onClick={() => onAssign(nurseId === 'none' ? null : Number(nurseId))}>Giao</button>
-      <button className="btn btn-link" onClick={onClear}>Bỏ chọn</button>
+      <button className="btn" disabled={busy || !nurseId} onClick={() => onAssign(nurseId === 'none' ? null : Number(nurseId))}>Giao</button>
+      <button className="btn btn-link" onClick={onClear}>Hủy chọn</button>
     </div>
+  );
+}
+
+/** Admin only: how many residents one nurse should look after (1–30). */
+function TargetModal({ open, target, onClose, onSaved }) {
+  const [value, setValue] = useState(String(target));
+  const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 1 || n > 30) { setErr('Nhập số nguyên từ 1 đến 30.'); return; }
+    setSaving(true);
+    try {
+      await roomsApi.saveSettings({ nurseTarget: n });
+      onSaved(n);
+    } catch (error) {
+      setErr(errorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <Modal open={open} title="Mục tiêu phân công" onClose={onClose}>
+      <form className="target-form" onSubmit={submit} noValidate>
+        <label htmlFor="nurse-target">Số người tối đa cho mỗi điều dưỡng</label>
+        <input id="nurse-target" className={`input${err ? ' input-invalid' : ''}`} type="number" min="1" max="30" value={value}
+          onChange={(e) => { setValue(e.target.value); setErr(''); }} aria-describedby="nurse-target-hint" />
+        <p id="nurse-target-hint" className={err ? 'field-error small' : 'muted small'}>{err || 'Vượt mục tiêu vẫn giao được, sau khi xác nhận. Đổi ở đây hoặc trong Phòng & giường → Cài đặt.'}</p>
+        <div className="actions">
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Hủy</button>
+          <button className="btn btn-primary" disabled={saving}>Lưu</button>
+        </div>
+      </form>
+    </Modal>
   );
 }

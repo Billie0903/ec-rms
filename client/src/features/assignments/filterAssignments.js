@@ -1,7 +1,6 @@
 /**
  * Pure helpers for "Phân công điều dưỡng": filter the residents the Head nurse
- * sees, then group them by building block (khu) and floor so rooms appear in
- * the order you walk them.
+ * sees, then group them by room (in walking order) or by nurse.
  */
 
 /** Lower case without Vietnamese accents, so "binh" finds "Bình". */
@@ -9,7 +8,16 @@ export function fold(text) {
   return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
 }
 
-export const EMPTY_FILTERS = { q: '', zone: '', floor: '', nurse: '', status: '', fallRisk: '' };
+/** q = search, loc = "khu|tầng" ("-" when unknown), nurse = id or "none", flag = hospital / fall_high / fall_medium. */
+export const EMPTY_FILTERS = { q: '', loc: '', nurse: '', flag: '' };
+
+const locKey = (zone, floor) => `${zone ?? '-'}|${floor ?? '-'}`;
+
+export function locLabel(key) {
+  const [zone, floor] = key.split('|');
+  if (zone === '-' && floor === '-') return 'Chưa rõ khu và tầng';
+  return `${zone === '-' ? 'Chưa rõ khu' : `Khu ${zone}`} · ${floor === '-' ? 'chưa rõ tầng' : `Tầng ${floor}`}`;
+}
 
 /** One flat row per resident, carrying its room details. */
 export function flatten(rooms) {
@@ -23,60 +31,47 @@ export function matches(row, f) {
     const q = fold(f.q);
     if (![row.fullName, row.roomCode, row.bedCode].some((v) => fold(v).includes(q))) return false;
   }
-  if (f.zone && (f.zone === 'none' ? row.zone : row.zone !== f.zone)) return false;
-  if (f.floor && String(row.floor ?? 'none') !== f.floor) return false;
+  if (f.loc && (!row.roomId || locKey(row.zone, row.floor) !== f.loc)) return false;
   if (f.nurse === 'none' && row.primaryNurseId) return false;
   if (f.nurse && f.nurse !== 'none' && String(row.primaryNurseId) !== f.nurse) return false;
-  if (f.status && row.status !== f.status) return false;
-  if (f.fallRisk && row.fallRisk !== f.fallRisk) return false;
+  if (f.flag === 'hospital' && row.status !== 'hospital') return false;
+  if (f.flag === 'fall_high' && row.fallRisk !== 'high') return false;
+  if (f.flag === 'fall_medium' && !['medium', 'high'].includes(row.fallRisk)) return false;
   return true;
 }
 
-function sectionTitle(zone, floor) {
-  if (!zone && floor == null) return 'Chưa rõ khu và tầng';
-  return `${zone ? `Khu ${zone}` : 'Chưa rõ khu'} · ${floor == null ? 'chưa rõ tầng' : `Tầng ${floor}`}`;
-}
-
-/**
- * Filtered residents grouped as sections (khu + tầng) → rooms → residents.
- * Rooms keep the server's order (khu, tầng, mã phòng); residents with no bed go last.
- */
-export function groupRows(rows) {
-  const sections = [];
+/** Rows grouped by room, in the server's order (khu, tầng, mã phòng); residents without a bed last. */
+export function groupByRoom(rows) {
+  const groups = [];
   for (const row of rows) {
-    const sectionKey = row.roomId ? `${row.zone ?? '-'}|${row.floor ?? '-'}` : 'nobed';
-    let section = sections.find((s) => s.key === sectionKey);
-    if (!section) {
-      section = { key: sectionKey, title: row.roomId ? sectionTitle(row.zone, row.floor) : 'Chưa xếp giường', rooms: [] };
-      sections.push(section);
+    const key = row.roomId ?? 'none';
+    let g = groups.find((x) => x.key === key);
+    if (!g) {
+      g = { key, title: row.roomId ? `Phòng ${row.roomCode}` : 'Chưa xếp giường', sub: row.roomId ? locLabel(locKey(row.zone, row.floor)) : '', rows: [] };
+      groups.push(g);
     }
-    const roomKey = row.roomId ?? 'none';
-    let room = section.rooms.find((r) => r.key === roomKey);
-    if (!room) {
-      room = { key: roomKey, roomId: row.roomId, roomCode: row.roomCode, roomType: row.roomType, residents: [] };
-      section.rooms.push(room);
-    }
-    room.residents.push(row);
+    g.rows.push(row);
   }
-  const noBed = sections.findIndex((s) => s.key === 'nobed');
-  if (noBed >= 0) sections.push(...sections.splice(noBed, 1));
-  return sections;
+  const noBed = groups.findIndex((g) => g.key === 'none');
+  if (noBed >= 0) groups.push(...groups.splice(noBed, 1));
+  return groups;
 }
 
-/** Choices for the khu and tầng dropdowns, from the rooms that have residents. */
+/** Rows grouped by nurse: unassigned first, then nurses in the given order (even those with nobody). */
+export function groupByNurse(rows, nurses) {
+  const un = rows.filter((r) => !r.primaryNurseId);
+  const groups = un.length ? [{ key: 'none', title: 'Chưa phân công', sub: '', rows: un, unassigned: true }] : [];
+  for (const n of nurses) {
+    groups.push({ key: n.id, nurse: n, title: n.fullName, sub: '', rows: rows.filter((r) => r.primaryNurseId === n.id) });
+  }
+  return groups;
+}
+
+/** Location choices ("A|1" …) from the rooms that have residents, sorted by khu then tầng. */
 export function locationOptions(rows) {
-  const zones = [...new Set(rows.filter((r) => r.roomId).map((r) => r.zone ?? 'none'))];
-  const floors = [...new Set(rows.filter((r) => r.roomId).map((r) => String(r.floor ?? 'none')))]
-    .sort((a, b) => (a === 'none') - (b === 'none') || Number(a) - Number(b));
-  return { zones, floors };
-}
-
-/** "Vũ Quốc Khánh ×2, Chưa phân công ×1": who looks after a room now. */
-export function roomCoverage(residents, nurseName) {
-  const counts = new Map();
-  for (const r of residents) {
-    const name = r.primaryNurseId ? nurseName(r.primaryNurseId) ?? '?' : 'Chưa phân công';
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  return [...counts].map(([name, n]) => ({ name, n, unassigned: name === 'Chưa phân công' }));
+  const keys = [...new Set(rows.filter((r) => r.roomId).map((r) => locKey(r.zone, r.floor)))];
+  return keys.sort((a, b) => {
+    const [za, fa] = a.split('|'); const [zb, fb] = b.split('|');
+    return (za === '-') - (zb === '-') || za.localeCompare(zb) || (fa === '-') - (fb === '-') || Number(fa) - Number(fb);
+  });
 }
