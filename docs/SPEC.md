@@ -125,7 +125,7 @@ Titles, emails and Zalo text never contain a diagnosis, medicine name or vital s
 | `/` | Redirects by role: staff go to `/residents`, relatives go to `/family` | all |
 | `/rooms` | Room map: rooms by zone and floor, each bed free, occupied or out of service, totals against the licensed capacity. Admin adds and edits rooms and the room limit | All staff (edit: Admin) |
 | `/doses` | "Thuốc hôm nay": every dose due today (or yesterday, to catch up), grouped by time; nurses see their own residents first. Mark given, refused or missed (reason required); doses unrecorded 60 minutes after their time show "Quá giờ" | Clinical staff |
-| `/assignments` | Nurse assignment: each nurse's load against the target (8), residents grouped by room, assign one resident or a whole room; over the target needs a confirmation | Head nurse, Admin |
+| `/assignments` | Nurse assignment: nurse panel with each nurse's load against the target (8), click a nurse to filter; filters for search, block, floor, nurse (or unassigned), status and fall risk (kept in the URL); residents grouped by block → floor → room; assign one resident from its row, or tick residents / whole rooms and give them to one nurse from the bottom bar (`PUT /api/assignments`); over the target needs a confirmation | Head nurse, Admin |
 | `/residents` | Resident list: search by name or code, filter by status and fall risk, filter residents without a bed, sort by name, bed or admission date, pagination | All staff |
 | `/residents/new` | Create resident (validated form) | Admin, Office, Head nurse |
 | `/residents/:id` | Resident detail with tabs: Profile · Allergies and conditions · Medications · Vitals · Care notes · Schedule · Summaries · Relatives | All staff (Office sees no medical tabs) |
