@@ -58,6 +58,20 @@ final class V
         return self::obj(['id' => self::cnum()->int()->positive($message)]);
     }
 
+    public static function fatalSince(array $issues, int $from): bool
+    {
+        for ($i = $from, $n = count($issues); $i < $n; $i++) if (!empty($issues[$i][2])) return true;
+        return false;
+    }
+
+    /** zod 4 union: one option failed softly -> its issues; otherwise 'Invalid input'. */
+    public static function unionIssues(array $failed, array $path, array &$issues): void
+    {
+        $soft = array_values(array_filter($failed, fn ($f) => !self::fatalSince($f, 0)));
+        if (count($soft) === 1) { array_push($issues, ...$soft[0]); return; }
+        $issues[] = [$path, 'Invalid input', true];
+    }
+
     /** Parse or throw ApiError 400 'Some fields are invalid.' with the issues as details. */
     public static function parse(Schema $schema, mixed $input): mixed
     {
@@ -133,7 +147,7 @@ abstract class Schema
             $theirs = [];
             $out = $this->orElse->run($v, $path, $theirs);
             if (!$theirs) return $out;
-            array_push($issues, ...$mine);
+            V::unionIssues([$mine, $theirs], $path, $issues);
             return $out;
         }
         return $this->runOwn($v, $path, $issues);
@@ -146,13 +160,16 @@ abstract class Schema
             if ($this->optional) return V::$UNDEF;
         }
         if ($v === null && $this->nullable) return null;
+        // Like zod 4: a type error stops the checks that follow; a failed min/max/regex
+        // or refinement does not, so object-level refinements still report.
         $before = count($issues);
         $out = $this->check($v, $path, $issues);
-        if (count($issues) > $before) return $out;
+        if (V::fatalSince($issues, $before)) return $out;
         foreach ($this->post as $step) {
             if ($step[0] === 'transform') {
-                $out = $step[1]($out, function (string $message) use (&$issues, $path) { $issues[] = [$path, $message]; });
                 if (count($issues) > $before) return $out;
+                $out = $step[1]($out, function (string $message) use (&$issues, $path) { $issues[] = [$path, $message, true]; });
+                if (V::fatalSince($issues, $before)) return $out;
             } elseif ($step[0] === 'refine') {
                 if (!$step[1]($out)) { $issues[] = [array_merge($path, $step[3]), $step[2]]; }
             } else {
@@ -185,7 +202,7 @@ final class VStr extends Schema
 
     protected function check(mixed $v, array $path, array &$issues): mixed
     {
-        if (!is_string($v)) { $issues[] = [$path, 'Invalid input: expected string, received ' . V::typeName($v)]; return $v; }
+        if (!is_string($v)) { $issues[] = [$path, 'Invalid input: expected string, received ' . V::typeName($v), true]; return $v; }
         foreach ($this->ops as $op) {
             switch ($op[0]) {
                 case 'trim': $v = preg_replace('/^[\s\x{FEFF}\x{A0}]+|[\s\x{FEFF}\x{A0}]+$/u', '', $v); break;
@@ -210,8 +227,12 @@ final class VNum extends Schema
 {
     private array $ops = [];
 
+    private ?string $typeMsg = null;
+
     public function __construct(private bool $coerce) {}
 
+    /** Message when the value is not a number at all. */
+    public function typeError(string $m): static { $c = clone $this; $c->typeMsg = $m; return $c; }
     public function int(): static { $c = clone $this; $c->ops[] = ['int']; return $c; }
     public function positive(?string $m = null): static { $c = clone $this; $c->ops[] = ['gt', 0, $m ?? 'Too small: expected number to be >0']; return $c; }
     public function min(int|float $n, ?string $m = null): static { $c = clone $this; $c->ops[] = ['min', $n, $m ?? "Too small: expected number to be >={$n}"]; return $c; }
@@ -238,8 +259,8 @@ final class VNum extends Schema
     protected function check(mixed $v, array $path, array &$issues): mixed
     {
         if ($this->coerce) $v = self::jsNumber($v);
-        if (!is_int($v) && !is_float($v)) { $issues[] = [$path, 'Invalid input: expected number, received ' . V::typeName($v)]; return $v; }
-        if (is_float($v) && (is_nan($v) || is_infinite($v))) { $issues[] = [$path, 'Invalid input: expected number, received NaN']; return $v; }
+        if (!is_int($v) && !is_float($v)) { $issues[] = [$path, $this->typeMsg ?? 'Invalid input: expected number, received ' . V::typeName($v), true]; return $v; }
+        if (is_float($v) && (is_nan($v) || is_infinite($v))) { $issues[] = [$path, $this->typeMsg ?? 'Invalid input: expected number, received NaN', true]; return $v; }
         if (is_float($v) && floor($v) == $v && abs($v) < PHP_INT_MAX) $v = (int) $v;
         foreach ($this->ops as $op) {
             $bad = match ($op[0]) {
@@ -248,7 +269,7 @@ final class VNum extends Schema
                 'min' => $v < $op[1],
                 'max' => $v > $op[1],
             };
-            if ($bad) { $issues[] = [$path, $op[0] === 'int' ? 'Invalid input: expected int, received number' : $op[2]]; if ($op[0] === 'int') break; }
+            if ($bad) { if ($op[0] === 'int') { $issues[] = [$path, 'Invalid input: expected int, received number', true]; break; } $issues[] = [$path, $op[2]]; }
         }
         return $v;
     }
@@ -258,7 +279,7 @@ final class VBool extends Schema
 {
     protected function check(mixed $v, array $path, array &$issues): mixed
     {
-        if (!is_bool($v)) $issues[] = [$path, 'Invalid input: expected boolean, received ' . V::typeName($v)];
+        if (!is_bool($v)) $issues[] = [$path, 'Invalid input: expected boolean, received ' . V::typeName($v), true];
         return $v;
     }
 }
@@ -270,7 +291,7 @@ final class VEnum extends Schema
     protected function check(mixed $v, array $path, array &$issues): mixed
     {
         if (!in_array($v, $this->values, true)) {
-            $issues[] = [$path, $this->message ?? 'Invalid option: expected one of ' . implode('|', array_map(fn ($x) => json_encode($x), $this->values))];
+            $issues[] = [$path, $this->message ?? 'Invalid option: expected one of ' . implode('|', array_map(fn ($x) => json_encode($x), $this->values)), true];
         }
         return $v;
     }
@@ -282,7 +303,7 @@ final class VLiteral extends Schema
 
     protected function check(mixed $v, array $path, array &$issues): mixed
     {
-        if ($v !== $this->value) $issues[] = [$path, $this->message ?? 'Invalid input: expected ' . json_encode($this->value)];
+        if ($v !== $this->value) $issues[] = [$path, $this->message ?? 'Invalid input: expected ' . json_encode($this->value), true];
         return $v;
     }
 }
@@ -298,7 +319,7 @@ final class VArr extends Schema
 
     protected function check(mixed $v, array $path, array &$issues): mixed
     {
-        if (!is_array($v) || !array_is_list($v)) { $issues[] = [$path, 'Invalid input: expected array, received ' . V::typeName($v)]; return $v; }
+        if (!is_array($v) || !array_is_list($v)) { $issues[] = [$path, 'Invalid input: expected array, received ' . V::typeName($v), true]; return $v; }
         $out = [];
         foreach ($v as $i => $item) $out[] = $this->item->run($item, [...$path, $i], $issues);
         foreach ($this->ops as $op) {
@@ -315,12 +336,14 @@ final class VUnion extends Schema
 
     protected function check(mixed $v, array $path, array &$issues): mixed
     {
+        $failed = [];
         foreach ($this->options as $o) {
             $mine = [];
             $out = $o->run($v, $path, $mine);
             if (!$mine) return $out;
+            $failed[] = $mine;
         }
-        $issues[] = [$path, 'Invalid input'];
+        V::unionIssues($failed, $path, $issues);
         return $v;
     }
 }
@@ -343,7 +366,7 @@ final class VObj extends Schema
     protected function check(mixed $v, array $path, array &$issues): mixed
     {
         if ($v === V::$UNDEF || $v === null || !is_array($v) || (array_is_list($v) && $v !== [])) {
-            $issues[] = [$path, 'Invalid input: expected object, received ' . V::typeName($v)];
+            $issues[] = [$path, 'Invalid input: expected object, received ' . V::typeName($v), true];
             return $v;
         }
         $out = [];

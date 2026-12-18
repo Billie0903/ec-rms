@@ -67,6 +67,14 @@ final class Util
         return "/api/files/photo-updates/{$id}";
     }
 
+    /** JavaScript's Number() for a DECIMAL column: '37.0' => 37, '36.5' => 36.5, null stays null. */
+    public static function num(mixed $v): int|float|null
+    {
+        if ($v === null) return null;
+        $f = (float) $v;
+        return floor($f) == $f && abs($f) < 1e15 ? (int) $f : $f;
+    }
+
     /** Pick keys from an array, leaving out missing ones. */
     public static function pick(array $a, array $keys): array
     {
