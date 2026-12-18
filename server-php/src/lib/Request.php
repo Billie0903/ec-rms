@@ -45,8 +45,44 @@ final class Request
                 $r->body = $decoded;
             }
         } elseif (str_contains($type, 'multipart/form-data')) {
-            $r->body = $_POST;
+            if ($r->method === 'POST') {
+                $r->body = $_POST;
+                // Over post_max_size PHP drops the whole body: report it as a photo that is too large.
+                if (!$_FILES && !$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) $r->files = ['photo' => ['error' => UPLOAD_ERR_INI_SIZE]];
+            } else {
+                // PHP only parses multipart bodies for POST; uploads also come as PUT.
+                [$r->body, $r->files] = self::parseMultipart(file_get_contents('php://input'), $type);
+            }
         }
         return $r;
+    }
+
+    /** A small multipart/form-data parser (fields and files), for PUT requests. */
+    private static function parseMultipart(string $raw, string $type): array
+    {
+        $fields = [];
+        $files = [];
+        if (!preg_match('/boundary="?([^";]+)"?/i', $type, $m)) return [$fields, $files];
+        $parts = explode('--' . $m[1], $raw);
+        foreach ($parts as $part) {
+            if ($part === '' || str_starts_with($part, '--')) continue;
+            $part = preg_replace('/^\r\n/', '', $part);
+            $split = strpos($part, "\r\n\r\n");
+            if ($split === false) continue;
+            $head = substr($part, 0, $split);
+            $content = substr($part, $split + 4);
+            if (str_ends_with($content, "\r\n")) $content = substr($content, 0, -2);
+            if (!preg_match('/name="([^"]*)"/i', $head, $nm)) continue;
+            if (preg_match('/filename="([^"]*)"/i', $head, $fn)) {
+                $tmp = tempnam(sys_get_temp_dir(), 'up');
+                file_put_contents($tmp, $content);
+                register_shutdown_function(fn () => @unlink($tmp));
+                $ctype = preg_match('/content-type:\s*([^\r\n]+)/i', $head, $ct) ? trim($ct[1]) : 'application/octet-stream';
+                $files[$nm[1]] = ['name' => $fn[1], 'type' => $ctype, 'tmp_name' => $tmp, 'error' => UPLOAD_ERR_OK, 'size' => strlen($content)];
+            } else {
+                $fields[$nm[1]] = $content;
+            }
+        }
+        return [$fields, $files];
     }
 }

@@ -168,7 +168,7 @@ abstract class Schema
         foreach ($this->post as $step) {
             if ($step[0] === 'transform') {
                 if (count($issues) > $before) return $out;
-                $out = $step[1]($out, function (string $message) use (&$issues, $path) { $issues[] = [$path, $message, true]; });
+                $out = $step[1]($out, function (string $message, bool $fatal = true) use (&$issues, $path) { $issues[] = [$path, $message, $fatal]; });
                 if (V::fatalSince($issues, $before)) return $out;
             } elseif ($step[0] === 'refine') {
                 if (!$step[1]($out)) { $issues[] = [array_merge($path, $step[3]), $step[2]]; }
@@ -189,6 +189,8 @@ final class VStr extends Schema
 {
     private array $ops = [];
 
+    private ?string $typeMsg = null;
+    public function typeError(string $m): static { $c = clone $this; $c->typeMsg = $m; return $c; }
     public function trim(): static { $c = clone $this; $c->ops[] = ['trim']; return $c; }
     public function toLowerCase(): static { $c = clone $this; $c->ops[] = ['lower']; return $c; }
     public function toUpperCase(): static { $c = clone $this; $c->ops[] = ['upper']; return $c; }
@@ -202,7 +204,7 @@ final class VStr extends Schema
 
     protected function check(mixed $v, array $path, array &$issues): mixed
     {
-        if (!is_string($v)) { $issues[] = [$path, 'Invalid input: expected string, received ' . V::typeName($v), true]; return $v; }
+        if (!is_string($v)) { $issues[] = [$path, $this->typeMsg ?? 'Invalid input: expected string, received ' . V::typeName($v), true]; return $v; }
         foreach ($this->ops as $op) {
             switch ($op[0]) {
                 case 'trim': $v = preg_replace('/^[\s\x{FEFF}\x{A0}]+|[\s\x{FEFF}\x{A0}]+$/u', '', $v); break;
