@@ -35,6 +35,27 @@ cd server-php && php -S localhost:8000 dev-router.php
 Environment variables override `config.php` (same names as the Node `.env`: `DB_HOST`,
 `DB_USER`, `JWT_SECRET`, `CLIENT_URL`, `UPLOAD_DIR`, `SMTP_HOST`...).
 
+## Try the package in XAMPP first (Windows)
+
+The upload package runs the same way in XAMPP, at http://localhost. On `localhost` the
+`.htaccess` skips the HTTPS redirect and HSTS, so nothing else needs changing.
+
+1. XAMPP 8.1 or newer. In `C:\xampp\php\php.ini` make sure `extension=gd` has no `;` in
+   front. Start Apache and MySQL.
+2. Move what is in `C:\xampp\htdocs` to another folder (the app must be at the top of
+   the site). Copy the **contents** of the package's `public` folder into `htdocs`, and the
+   `ec-rms-app` folder to `C:\xampp\ec-rms-app` (next to `htdocs`).
+3. phpMyAdmin: create an empty database (e.g. `ec_rms_test`, utf8mb4_unicode_ci) and import
+   `install.sql` into it.
+4. Copy `ec-rms-app\src\config.example.php` to `config.php` and set `env` to
+   `'development'` (plain http needs non-Secure cookies), `client_url` to
+   `'http://localhost'`, the database (`root`, empty password, the new name), a
+   `jwt_secret` and a `setup_token`.
+5. Open http://localhost/setup.html, create the Owner, open the link, choose a password.
+
+Restore `htdocs` afterwards. The test database is separate from the live one; nothing in it
+is uploaded.
+
 ## Tests
 
 ```bash
