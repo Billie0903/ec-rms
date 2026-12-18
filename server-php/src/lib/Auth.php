@@ -64,14 +64,14 @@ final class Auth
     private static function b64(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
     private static function unb64(string $s): string|false { return base64_decode(strtr($s, '-_', '+/'), true); }
 
-    private static function encode(array $payload): string
+    public static function encode(array $payload): string
     {
         $h = self::b64(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
         $p = self::b64(json_encode($payload));
         return "$h.$p." . self::b64(hash_hmac('sha256', "$h.$p", Config::get('jwt_secret'), true));
     }
 
-    private static function decode(string $token): ?array
+    public static function decode(string $token): ?array
     {
         $parts = explode('.', $token);
         if (count($parts) !== 3) return null;

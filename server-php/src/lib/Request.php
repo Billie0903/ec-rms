@@ -51,7 +51,7 @@ final class Request
                 if (!$_FILES && !$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) $r->files = ['photo' => ['error' => UPLOAD_ERR_INI_SIZE]];
             } else {
                 // PHP only parses multipart bodies for POST; uploads also come as PUT.
-                [$r->body, $r->files] = self::parseMultipart(file_get_contents('php://input'), $type);
+                [$r->body, $r->files] = self::parseMultipart(file_get_contents('php://input'), $_SERVER['CONTENT_TYPE']); // the boundary is case-sensitive
             }
         }
         return $r;

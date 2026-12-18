@@ -1,0 +1,78 @@
+# EC-RMS API in PHP (for the live site)
+
+The center's hosting (DirectAdmin on CloudLinux) runs PHP and MySQL but not Node.js,
+so the API also exists in plain PHP. It answers the same `/api/...` requests with the
+same JSON as the Node server in `server/`, so the React app in `client/` is used unchanged.
+
+- PHP 8.1 or newer with `pdo_mysql`, `gd`, `mbstring` (all standard on shared hosting).
+  `exif` is optional (turns phone photos upright).
+- No framework and no Composer on the host. PHPMailer 6 is included in `src/lib/vendor`.
+- MySQL 8 or MariaDB 10.6+.
+
+The Node server stays the reference: a change to the API is made in `server/` first, then
+here, and the side-by-side check below must still pass.
+
+## Folders
+
+| Folder | What it is | Public? |
+| --- | --- | --- |
+| `public/` | `.htaccess` (sends `/api/...` to PHP and every other page to React), `api/index.php`, the first-setup page. The React build is copied here. | yes |
+| `src/` | The API: `lib/` (router, validation, database, sign-in), `routes/`, `services/`, `models/`, `validators/`. `config.php` lives here. | no |
+| `uploads/` | Photos. Only served through `/api/files/...`, after a permission check. | no |
+| `var/` | Rate-limit counters. | no |
+
+`src/`, `uploads/` and `var/` each carry a deny-all `.htaccess` as a second guard, but on
+the server they go outside `public_html`.
+
+## Run it locally
+
+```bash
+cp server-php/src/config.example.php server-php/src/config.php   # fill in the local database
+cd client && npm run build && cp -R dist/. ../server-php/public/ && cd ..
+cd server-php && php -S localhost:8000 dev-router.php
+```
+
+Environment variables override `config.php` (same names as the Node `.env`: `DB_HOST`,
+`DB_USER`, `JWT_SECRET`, `CLIENT_URL`, `UPLOAD_DIR`, `SMTP_HOST`...).
+
+## Tests
+
+```bash
+php server-php/tests/run.php                 # unit checks, no database
+python3 server-php/tests/parity/parity.py    # PHP and Node side by side (both running)
+```
+
+For the side-by-side check, run both servers on one test database `ecphp` with the same
+`JWT_SECRET` (Node on port 4200, PHP on 8000). `tests/parity/resetdb.sh` reloads the
+schema and the demo data before each run. Each file in `tests/parity/steps/` is a list of
+`[user email, method, path, body]` requests; every answer from PHP must equal Node's.
+
+## Deploying to DirectAdmin (no SSH needed)
+
+1. **Build the package** (on any computer with Node 22+): `bash server-php/tools/build.sh`.
+   It makes `build/ec-rms-php.zip` with three parts: `public/`, `ec-rms-app/` and `install.sql`.
+2. **Subdomain**: DirectAdmin > Subdomain Management > add `app`. Its folder is
+   `domains/<domain>/public_html/app`.
+3. **HTTPS**: DirectAdmin > SSL Certificates > Let's Encrypt, include `app.<domain>`.
+4. **PHP version**: DirectAdmin > Select PHP version: 8.1 or newer, with `pdo_mysql`, `gd`,
+   `mbstring` and `exif` ticked.
+5. **Database**: DirectAdmin > MySQL Management > create a new database and user (do not
+   reuse the WordPress one). In phpMyAdmin, choose the new database > Import > `install.sql`.
+   It creates the tables and the center's 13 rooms and 40 beds; no people.
+6. **Upload** with File Manager: the contents of `public/` into `public_html/app`, and the
+   `ec-rms-app` folder into `domains/<domain>/` (next to `public_html`, not inside it).
+7. **Config**: in `ec-rms-app/src`, copy `config.example.php` to `config.php` and fill in the
+   database, a long random `jwt_secret`, `client_url` (`https://app.<domain>`), the SMTP
+   mailbox, and a temporary `setup_token` (20+ random characters).
+8. **First admin**: open `https://app.<domain>/setup.html`, enter the setup token, name and
+   email. Open the link it shows and choose a password. This is the Owner account.
+   Then set `'setup_token' => ''` in `config.php` again: the setup page stops working.
+9. **Backups**: DirectAdmin > Create/Restore Backups, daily, including the database and
+   `ec-rms-app/uploads`. Keep a copy off the server.
+
+If the Owner is ever locked out, put a setup token back in `config.php` and use the second
+form on `setup.html`: it gives a new password link for the Owner. Remove the token after.
+
+Updating later: build again and upload `public/` and `ec-rms-app/src` (keep `config.php`,
+`uploads/` and `var/`). Database changes come as files in `database/migrations/`, run once
+in phpMyAdmin.

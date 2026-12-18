@@ -35,6 +35,7 @@ final class Config
         $c['center_tz'] = $env('CENTER_TZ') ?? ($c['center_tz'] ?? 'Asia/Ho_Chi_Minh');
         $c['upload_dir'] = $env('UPLOAD_DIR') ?? ($c['upload_dir'] ?? APP_DIR . '/../uploads');
         $c['var_dir'] = $env('VAR_DIR') ?? ($c['var_dir'] ?? APP_DIR . '/../var');
+        $c['setup_token'] = $env('SETUP_TOKEN') ?? ($c['setup_token'] ?? '');
         $smtp = $c['smtp'] ?? [];
         $c['smtp'] = [
             'host' => $env('SMTP_HOST') ?? ($smtp['host'] ?? ''),

@@ -31,6 +31,11 @@ return [
     // Rate-limit counters and other small runtime files. Also outside the public folder.
     'var_dir' => __DIR__ . '/../var',
 
+    // First setup only: while this is filled in, POST /api/setup/owner can create the Owner
+    // (main Admin) account once, and /api/setup/owner-reset gives a new link if the Owner is
+    // locked out. Put a long random value here, use it, then set it back to '' (empty).
+    'setup_token' => '',
+
     // Email for activation, reset and notification messages. Leave host empty to turn email off
     // (links are then only shown on screen, to copy for Zalo).
     'smtp' => [

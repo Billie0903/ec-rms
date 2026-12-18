@@ -105,7 +105,7 @@ final class Users
         return Db::transaction(function () use ($id, $actor, $ip, $onlyRelatives) {
             $u = UserModel::findById($id) ?? throw ApiError::notFound('User not found.');
             if ($onlyRelatives && $u['role'] !== 'relative') throw ApiError::forbidden('Office can only do this for relative accounts.');
-            if ($u['is_owner'] && (int) $actor['id'] !== (int) $u['id']) throw ApiError::forbidden('Only the Owner can reset the Owner account. Use the reset-owner-password script on the server.');
+            if ($u['is_owner'] && (int) $actor['id'] !== (int) $u['id']) throw ApiError::forbidden('Only the Owner can reset the Owner account. Use the setup token in config.php (see server-php/README.md).');
             if ($u['status'] === 'invited') throw ApiError::conflict('This account is not activated yet. Send the activation link again instead.');
             if ($u['status'] === 'disabled') throw ApiError::conflict('This account is disabled. Enable it first.');
             $resetLink = Invites::createReset($u, (int) $actor['id']);
