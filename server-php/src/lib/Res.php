@@ -6,7 +6,7 @@ namespace App;
 /** Consistent responses: { success: true, data, meta? }, same as the Node API. */
 final class Res
 {
-    public function __construct(public int $status, public mixed $body = null, public ?string $file = null, public array $headers = []) {}
+    public function __construct(public int $status, public mixed $body = null, public ?string $file = null, public array $headers = [], public ?string $bytes = null) {}
 
     public static function ok(mixed $data, ?array $meta = null): self
     {
@@ -23,6 +23,13 @@ final class Res
         return new self($e->status, ['success' => false, 'error' => $err]);
     }
 
+    /** A generated file to save (spreadsheets): never cached, always downloaded. */
+    public static function download(string $bytes, string $name, string $type): self
+    {
+        return new self(200, null, null, ['Content-Type' => $type, 'Cache-Control' => 'no-store',
+            'Content-Disposition' => 'attachment; filename="' . $name . '"'], $bytes);
+    }
+
     /** Stream a private image. */
     public static function file(string $path, string $type, array $headers = []): self
     {
@@ -34,6 +41,11 @@ final class Res
         http_response_code($this->status);
         header('X-Content-Type-Options: nosniff');
         foreach ($this->headers as $k => $v) header("$k: $v");
+        if ($this->bytes !== null) {
+            header('Content-Length: ' . strlen($this->bytes));
+            echo $this->bytes;
+            return;
+        }
         if ($this->file !== null) {
             header('Content-Length: ' . filesize($this->file));
             readfile($this->file);
