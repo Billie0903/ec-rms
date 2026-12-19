@@ -69,7 +69,7 @@ INSERT INTO residents (id, resident_code, full_name, date_of_birth, gender, admi
 -- Rooms and beds: the 13 rooms and 40 beds of the asset inventory (BC phòng SAO MAI NỘI BÀI).
 -- A201, A202 and D301 have no beds yet; D201's 3 beds are not assembled (out of service).
 INSERT INTO settings (setting_key, value) VALUES ('max_rooms', '21'), ('licensed_capacity', '75'), ('bed_holds_enabled', '0'),
-  ('nurse_target', '8');
+  ('nurse_target', '8'), ('photo_retention_days', '7');
 
 INSERT INTO rooms (id, code, name, room_type, floor, zone, note) VALUES
   (1, 'A01', 'Phòng VIP A01', 'vip', 1, 'A', NULL),

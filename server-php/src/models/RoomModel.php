@@ -11,7 +11,7 @@ final class RoomModel
 {
     // ---------- Settings ----------
 
-    private const SETTING_KEYS = ['maxRooms' => 'max_rooms', 'licensedCapacity' => 'licensed_capacity', 'bedHoldsEnabled' => 'bed_holds_enabled', 'nurseTarget' => 'nurse_target'];
+    private const SETTING_KEYS = ['maxRooms' => 'max_rooms', 'licensedCapacity' => 'licensed_capacity', 'bedHoldsEnabled' => 'bed_holds_enabled', 'nurseTarget' => 'nurse_target', 'photoRetentionDays' => 'photo_retention_days'];
 
     public static function getSettings(): array
     {
@@ -22,6 +22,8 @@ final class RoomModel
             'licensedCapacity' => Util::num($byKey['licensed_capacity'] ?? 75),
             'bedHoldsEnabled' => ($byKey['bed_holds_enabled'] ?? '0') === '1',
             'nurseTarget' => Util::num($byKey['nurse_target'] ?? 8),
+            // Photo updates for families are deleted this many days after they were posted.
+            'photoRetentionDays' => Util::num($byKey['photo_retention_days'] ?? 7),
         ];
     }
 

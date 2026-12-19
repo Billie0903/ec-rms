@@ -38,7 +38,7 @@ final class Family
     public static function photoUpdates(int $residentId, array $link): ?array
     {
         if ($link['accessLevel'] !== 'full' || !$link['photoConsent']) return null;
-        return array_map(fn ($p) => ['id' => $p['id'], 'caption' => $p['caption'], 'createdAt' => $p['createdAt'], 'url' => Util::photoUpdateUrl($p['id'])],
+        return array_map(fn ($p) => ['id' => $p['id'], 'caption' => $p['caption'], 'createdAt' => $p['createdAt'], 'expiresAt' => $p['expiresAt'], 'url' => Util::photoUpdateUrl($p['id'])],
             PhotoModel::listForResident($residentId, 30));
     }
 
@@ -62,7 +62,7 @@ final class Family
         ];
         // Left out entirely without full access and photo consent.
         $photos = self::photoUpdates($residentId, $link);
-        if ($photos !== null) $out['photoUpdates'] = $photos;
+        if ($photos !== null) { $out['photoUpdates'] = $photos; $out['photoKeepDays'] = PhotoModel::retentionDays(); }
 
         if ($link['accessLevel'] === 'full') {
             $out['resident'] = [...$resident, 'mobilityLevel' => $r['mobilityLevel'], 'dietNotes' => $r['dietNotes'],

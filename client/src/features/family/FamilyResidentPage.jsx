@@ -64,7 +64,7 @@ export default function FamilyResidentPage() {
           </>
         )}
       </div>
-    {data.photoUpdates && <PhotoTimeline items={data.photoUpdates} />}
+    {data.photoUpdates && <PhotoTimeline items={data.photoUpdates} keepDays={data.photoKeepDays} />}
       <div className="card">
         <h2 className="h2">Lịch sắp tới</h2>
         {schedules.length === 0 ? <p className="muted">Chưa có lịch nào sắp tới.</p> : <ScheduleList items={schedules} />}

@@ -62,7 +62,12 @@ final class FamilyRoutes
         // The only way to get an image. Staff see all; a relative needs an active link (profile photo)
         // or full access + photo consent (photo updates).
         $r->add('GET', '/files/residents/:id/photo', $auth, V::step(['params' => $id]), fn (Request $q) => self::image(Photos::residentPhotoPath($pid($q), $q->user)));
-        $r->add('GET', '/files/photo-updates/:id', $auth, V::step(['params' => $id]), fn (Request $q) => self::image(Photos::photoUpdatePath($pid($q), $q->user)));
+        // ?download=1 asks the browser to save the file ("Tải ảnh về"): photo updates are deleted after a week.
+        $r->add('GET', '/files/photo-updates/:id', $auth, V::step(['params' => $id]), function (Request $q) use ($pid) {
+            $res = self::image(Photos::photoUpdatePath($pid($q), $q->user));
+            if (($q->query['download'] ?? '') === '1') $res->headers['Content-Disposition'] = 'attachment; filename="' . Photos::downloadName($pid($q)) . '"';
+            return $res;
+        });
         $r->add('GET', '/files/users/:id/photo', $auth, V::step(['params' => $id]), fn (Request $q) => self::image(Photos::userPhotoPath($pid($q), $q->user)));
 
         // Weekly summaries.

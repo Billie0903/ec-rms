@@ -307,3 +307,8 @@ textarea.input { resize: vertical; min-height: 80px; }
 .family-nurse p { margin: 0; }
 .record-list li.with-avatar { justify-content: flex-start; align-items: flex-start; }
 .record-list li.with-avatar > .avatar + div { flex: 1; }
+
+/* Photo updates: download button and "deleted in N days" note. */
+.btn-sm { padding: 0.35rem 0.75rem; font-size: 0.9rem; }
+.photo-timeline-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.photo-viewer .btn { margin-top: 0.75rem; }

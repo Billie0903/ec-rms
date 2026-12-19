@@ -49,6 +49,7 @@ final class RoomRules
             'maxRooms' => V::cnum()->int()->min(1, 'At least 1 room.')->max(200)->optional(),
             'licensedCapacity' => V::cnum()->int()->min(1, 'At least 1 resident.')->max(1000)->optional(),
             'nurseTarget' => V::cnum()->int()->min(1, 'At least 1 resident per nurse.')->max(30, 'At most 30 residents per nurse.')->optional(),
+            'photoRetentionDays' => V::cnum()->int()->min(1, 'At least 1 day.')->max(90, 'At most 90 days.')->optional(),
         ]);
     }
 

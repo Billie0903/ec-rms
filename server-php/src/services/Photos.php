@@ -98,6 +98,41 @@ final class Photos
         Audit::record((int) $actor['id'], 'photo_update.delete', 'photo_update', $id, ['residentId' => $p['residentId']], ip: $ip);
     }
 
+    // ---------- Removing photo updates after the retention time ----------
+
+    /**
+     * Deletes photo updates older than the photoRetentionDays setting (default 7), rows and files.
+     * Runs after an API answer at most once an hour, so no cron job is needed.
+     * Profile photos are never removed here.
+     */
+    public static function purgeExpiredIfDue(): void
+    {
+        $dir = \App\Config::get('var_dir');
+        $stamp = $dir . '/photo-purge.txt';
+        $last = is_file($stamp) ? (int) @file_get_contents($stamp) : 0;
+        if (time() - $last < 3600) return;
+        if (!is_dir($dir)) @mkdir($dir, 0750, true);
+        @file_put_contents($stamp, (string) time(), LOCK_EX);
+        self::purgeExpired();
+    }
+
+    /** @return int how many photo updates were removed */
+    public static function purgeExpired(): int
+    {
+        $removed = 0;
+        while ($batch = PhotoModel::listExpired(200)) {
+            foreach ($batch as $p) {
+                PhotoModel::remove((int) $p['id']);
+                Images::delete($p['fileName']);
+                $removed++;
+            }
+        }
+        if ($removed > 0) {
+            Audit::record(null, 'photo_update.expire', 'photo_update', null, after: ['count' => $removed, 'days' => PhotoModel::retentionDays()]);
+        }
+        return $removed;
+    }
+
     // ---------- Serving files (GET /api/files/...) ----------
     // 404 rather than 403 everywhere, so nobody can probe which photos exist.
 
@@ -106,6 +141,13 @@ final class Photos
         if (!Permissions::can($user['role'], 'residents.read') && !RelativeModel::findActiveLink($residentId, (int) $user['id'])) throw ApiError::notFound();
         $fileName = PhotoModel::getResidentPhotoFile($residentId) ?? throw ApiError::notFound();
         return Images::path($fileName);
+    }
+
+    /** File name for "Tải về": sao-mai-2026-12-19-15.jpg (date posted, photo id). */
+    public static function downloadName(int $id): string
+    {
+        $p = PhotoModel::findById($id);
+        return 'sao-mai-' . substr((string) ($p['createdAt'] ?? ''), 0, 10) . "-{$id}.jpg";
     }
 
     public static function photoUpdatePath(int $id, array $user): string
