@@ -14,5 +14,5 @@ final class Routes
         return $r;
     }
 
-    private const GROUPS = ['AuthRoutes', 'ResidentRoutes', 'CareRoutes', 'AdminRoutes', 'RoomRoutes', 'FamilyRoutes', 'SetupRoutes'];
+    private const GROUPS = ['AuthRoutes', 'ResidentRoutes', 'CareRoutes', 'AdminRoutes', 'RoomRoutes', 'FamilyRoutes', 'SetupRoutes', 'DataRoutes'];
 }

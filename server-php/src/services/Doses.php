@@ -67,7 +67,8 @@ final class Doses
             $before = DoseModel::findDose($medicationId, $scheduledFor);
             DoseModel::upsertDose($medicationId, $scheduledFor, $d['status'], $d['note'] ?? null, (int) $actor['id']);
             Audit::record((int) $actor['id'], $before ? 'dose.correct' : 'dose.record', 'resident', (int) $med['residentId'],
-                $before ? ['status' => $before['status']] : null, ['medicine' => $med['name'], 'scheduledFor' => $scheduledFor, 'status' => $d['status']], $ip);
+                $before ? ['status' => $before['status'], 'note' => $before['note'] ?? null, 'recordedBy' => $before['recordedBy'] ?? null] : null,
+                ['medicine' => $med['name'], 'medicationId' => $medicationId, 'scheduledFor' => $scheduledFor, 'status' => $d['status'], 'note' => $d['note'] ?? null], $ip);
             foreach (self::checklist($date, (int) $med['residentId'])['doses'] as $dose) {
                 if ((int) $dose['medicationId'] === $medicationId && $dose['time'] === $time) return $dose;
             }

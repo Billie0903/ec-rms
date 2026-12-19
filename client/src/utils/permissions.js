@@ -37,7 +37,6 @@ export const PERMISSIONS = {
   'photos.write': CLINICAL_ROLES,
   'summaries.read': CLINICAL_ROLES,
   'summaries.write': CLINICAL_ROLES,
-  // AI handover summary from the full record (medical data, so clinical staff only).
   'rooms.read': STAFF_ROLES,
   'rooms.manage': ['admin'],
   'placement.write': ['admin', 'office', 'head_nurse'],
@@ -49,6 +48,12 @@ export const PERMISSIONS = {
   'family.notify': ['admin', 'office', 'head_nurse'],
   'users.manage': ['admin'],
   'audit.read': ['admin'],
+  // Care log: everyone's (admin, head nurse, pharmacist) or only your own.
+  'carelog.read_all': ['admin', 'head_nurse', 'pharmacist'],
+  'carelog.read_own': CLINICAL_ROLES,
+  // Spreadsheets: export holds health data, import creates residents and medicines.
+  'data.export': ['admin', 'head_nurse'],
+  'data.import': ['admin', 'head_nurse'],
   'family.read': ['relative'],
 };
 

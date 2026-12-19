@@ -14,6 +14,8 @@ const NAV = [
   { to: '/doses', label: 'Thuốc hôm nay', permission: 'doses.read' },
   { to: '/rooms', label: 'Phòng & giường', permission: 'rooms.read' },
   { to: '/assignments', label: 'Phân công điều dưỡng', permission: 'assignments.manage' },
+  { to: '/care-log', label: 'Nhật ký công việc', permission: 'carelog.read_own' },
+  { to: '/data', label: 'Nhập / xuất Excel', permission: 'data.export' },
   { to: '/admin/approvals', label: 'Yêu cầu lưu trữ', permission: 'residents.archive' },
   { to: '/admin/users', label: 'Tài khoản', permission: 'users.manage' },
   { to: '/admin/audit', label: 'Nhật ký', permission: 'audit.read' },

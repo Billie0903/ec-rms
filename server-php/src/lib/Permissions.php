@@ -54,6 +54,12 @@ final class Permissions
         'family.notify' => ['admin', 'office', 'head_nurse'],
         'users.manage' => ['admin'],
         'audit.read' => ['admin'],
+        // Work log ("Nhật ký công việc"): everyone's, or only your own.
+        'carelog.read_all' => ['admin', 'head_nurse', 'pharmacist'],
+        'carelog.read_own' => self::CLINICAL_ROLES,
+        // Spreadsheets: export holds health data, import creates residents and medicines.
+        'data.export' => ['admin', 'head_nurse'],
+        'data.import' => ['admin', 'head_nurse'],
         'family.read' => ['relative'],
     ];
 

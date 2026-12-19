@@ -58,7 +58,7 @@ final class DoseModel
 
     public static function findDose(int $medicationId, string $scheduledFor): ?array
     {
-        return Db::one('SELECT id, status, note FROM medication_administrations WHERE medication_id = ? AND scheduled_for = ? FOR UPDATE', [$medicationId, $scheduledFor]);
+        return Db::one('SELECT id, status, note, recorded_by AS recordedBy FROM medication_administrations WHERE medication_id = ? AND scheduled_for = ? FOR UPDATE', [$medicationId, $scheduledFor]);
     }
 
     public static function upsertDose(int $medicationId, string $scheduledFor, string $status, ?string $note, int $recordedBy): void

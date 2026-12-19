@@ -7,12 +7,33 @@ use App\ApiError;
 use App\Models\CareModel;
 use App\Models\HealthModel;
 
-/** Allergies, conditions, medications, vital signs, care notes and schedules. Audit entries hold ids only. */
+/**
+ * Allergies, conditions, medications, vital signs, care notes and schedules.
+ * New records: the audit entry holds ids only (the record itself says the rest).
+ * Changes and deletions: the entry keeps the record before (and after), so the
+ * care log can show what was changed and what a deleted note said.
+ */
 final class Care
 {
-    private static function log(array $actor, string $action, string $type, int $id, string $ip): void
+    private static function log(array $actor, string $action, string $type, int $id, string $ip, ?int $residentId = null): void
     {
-        Audit::record((int) $actor['id'], $action, $type, $id, ip: $ip);
+        Audit::record((int) $actor['id'], $action, $type, $id, after: $residentId ? ['residentId' => $residentId] : null, ip: $ip);
+    }
+
+    /** Record fields worth keeping in the history (no ids of other tables, names or timestamps). */
+    private static function snapshot(?array $row): ?array
+    {
+        if ($row === null) return null;
+        $out = [];
+        foreach ($row as $k => $v) {
+            if ($k === 'residentId' || !preg_match('/^(id|.*Id|.*Name|.*PhotoUrl|createdAt|updatedAt)$/', $k)) $out[$k] = $v;
+        }
+        return $out;
+    }
+
+    private static function change(array $actor, string $action, string $type, int $id, ?array $before, ?array $after, string $ip): void
+    {
+        Audit::record((int) $actor['id'], $action, $type, $id, self::snapshot($before), self::snapshot($after), $ip);
     }
 
     /** Load a child record and check its resident can still be edited. */
@@ -31,46 +52,48 @@ final class Care
     {
         Residents::assertEditable($rid);
         $id = HealthModel::createAllergy($rid, $d);
-        self::log($actor, 'allergy.create', 'allergy', $id, $ip);
+        self::log($actor, 'allergy.create', 'allergy', $id, $ip, $rid);
         return HealthModel::findAllergy($id);
     }
 
     public static function updateAllergy(int $id, array $d, array $actor, string $ip): ?array
     {
-        self::owned(HealthModel::findAllergy($id));
+        $before = self::owned(HealthModel::findAllergy($id));
         HealthModel::updateAllergy($id, $d);
-        self::log($actor, 'allergy.update', 'allergy', $id, $ip);
-        return HealthModel::findAllergy($id);
+        $after = HealthModel::findAllergy($id);
+        self::change($actor, 'allergy.update', 'allergy', $id, $before, $after, $ip);
+        return $after;
     }
 
     public static function deleteAllergy(int $id, array $actor, string $ip): void
     {
-        self::owned(HealthModel::findAllergy($id));
+        $before = self::owned(HealthModel::findAllergy($id));
         HealthModel::deleteAllergy($id);
-        self::log($actor, 'allergy.delete', 'allergy', $id, $ip);
+        self::change($actor, 'allergy.delete', 'allergy', $id, $before, null, $ip);
     }
 
     public static function createCondition(int $rid, array $d, array $actor, string $ip): ?array
     {
         Residents::assertEditable($rid);
         $id = HealthModel::createCondition($rid, $d);
-        self::log($actor, 'condition.create', 'condition', $id, $ip);
+        self::log($actor, 'condition.create', 'condition', $id, $ip, $rid);
         return HealthModel::findCondition($id);
     }
 
     public static function updateCondition(int $id, array $d, array $actor, string $ip): ?array
     {
-        self::owned(HealthModel::findCondition($id));
+        $before = self::owned(HealthModel::findCondition($id));
         HealthModel::updateCondition($id, $d);
-        self::log($actor, 'condition.update', 'condition', $id, $ip);
-        return HealthModel::findCondition($id);
+        $after = HealthModel::findCondition($id);
+        self::change($actor, 'condition.update', 'condition', $id, $before, $after, $ip);
+        return $after;
     }
 
     public static function deleteCondition(int $id, array $actor, string $ip): void
     {
-        self::owned(HealthModel::findCondition($id));
+        $before = self::owned(HealthModel::findCondition($id));
         HealthModel::deleteCondition($id);
-        self::log($actor, 'condition.delete', 'condition', $id, $ip);
+        self::change($actor, 'condition.delete', 'condition', $id, $before, null, $ip);
     }
 
     // ---------- Medications ----------
@@ -84,16 +107,17 @@ final class Care
     {
         Residents::assertEditable($rid);
         $id = CareModel::createMedication($rid, $d);
-        self::log($actor, 'medication.create', 'medication', $id, $ip);
+        self::log($actor, 'medication.create', 'medication', $id, $ip, $rid);
         return CareModel::findMedication($id);
     }
 
     public static function updateMedication(int $id, array $d, array $actor, string $ip): ?array
     {
-        self::owned(CareModel::findMedication($id));
+        $before = self::owned(CareModel::findMedication($id));
         CareModel::updateMedication($id, $d);
-        self::log($actor, 'medication.update', 'medication', $id, $ip);
-        return CareModel::findMedication($id);
+        $after = CareModel::findMedication($id);
+        self::change($actor, 'medication.update', 'medication', $id, $before, $after, $ip);
+        return $after;
     }
 
     public static function stopMedication(int $id, array $actor, string $ip): ?array
@@ -101,8 +125,9 @@ final class Care
         $med = self::owned(CareModel::findMedication($id));
         if (!$med['active']) throw ApiError::conflict('This medication is already stopped.');
         CareModel::stopMedication($id);
-        self::log($actor, 'medication.stop', 'medication', $id, $ip);
-        return CareModel::findMedication($id);
+        $after = CareModel::findMedication($id);
+        self::change($actor, 'medication.stop', 'medication', $id, $med, $after, $ip);
+        return $after;
     }
 
     // ---------- Vital signs ----------
@@ -116,7 +141,7 @@ final class Care
     {
         Residents::assertEditable($rid);
         $id = CareModel::createVitals($rid, $d, (int) $actor['id']);
-        self::log($actor, 'vitals.create', 'vital_signs', $id, $ip);
+        self::log($actor, 'vitals.create', 'vital_signs', $id, $ip, $rid);
         return CareModel::findVitals($id);
     }
 
@@ -131,7 +156,7 @@ final class Care
     {
         Residents::assertEditable($rid);
         $id = CareModel::createCareNote($rid, $d, (int) $actor['id']);
-        self::log($actor, 'care_note.create', 'care_note', $id, $ip);
+        self::log($actor, 'care_note.create', 'care_note', $id, $ip, $rid);
         return CareModel::findCareNote($id);
     }
 
@@ -140,15 +165,16 @@ final class Care
         $note = self::owned(CareModel::findCareNote($id));
         if ($actor['role'] !== 'admin' && (int) $note['authorId'] !== (int) $actor['id']) throw ApiError::forbidden('Only the author or an Admin can edit this note.');
         CareModel::updateCareNote($id, $d);
-        self::log($actor, 'care_note.update', 'care_note', $id, $ip);
-        return CareModel::findCareNote($id);
+        $after = CareModel::findCareNote($id);
+        self::change($actor, 'care_note.update', 'care_note', $id, $note, $after, $ip);
+        return $after;
     }
 
     public static function deleteCareNote(int $id, array $actor, string $ip): void
     {
-        self::owned(CareModel::findCareNote($id));
+        $before = self::owned(CareModel::findCareNote($id));
         CareModel::deleteCareNote($id);
-        self::log($actor, 'care_note.delete', 'care_note', $id, $ip);
+        self::change($actor, 'care_note.delete', 'care_note', $id, $before, null, $ip);
     }
 
     // ---------- Schedules ----------
@@ -162,22 +188,23 @@ final class Care
     {
         Residents::assertEditable($rid);
         $id = CareModel::createSchedule($rid, $d);
-        self::log($actor, 'schedule.create', 'schedule', $id, $ip);
+        self::log($actor, 'schedule.create', 'schedule', $id, $ip, $rid);
         return CareModel::findSchedule($id);
     }
 
     public static function updateSchedule(int $id, array $d, array $actor, string $ip): ?array
     {
-        self::owned(CareModel::findSchedule($id));
+        $before = self::owned(CareModel::findSchedule($id));
         CareModel::updateSchedule($id, $d);
-        self::log($actor, 'schedule.update', 'schedule', $id, $ip);
-        return CareModel::findSchedule($id);
+        $after = CareModel::findSchedule($id);
+        self::change($actor, 'schedule.update', 'schedule', $id, $before, $after, $ip);
+        return $after;
     }
 
     public static function deleteSchedule(int $id, array $actor, string $ip): void
     {
-        self::owned(CareModel::findSchedule($id));
+        $before = self::owned(CareModel::findSchedule($id));
         CareModel::deleteSchedule($id);
-        self::log($actor, 'schedule.delete', 'schedule', $id, $ip);
+        self::change($actor, 'schedule.delete', 'schedule', $id, $before, null, $ip);
     }
 }
