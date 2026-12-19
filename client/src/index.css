@@ -312,3 +312,4 @@ textarea.input { resize: vertical; min-height: 80px; }
 .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.9rem; }
 .photo-timeline-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
 .photo-viewer .btn { margin-top: 0.75rem; }
+.table-scroll { overflow-x: auto; }

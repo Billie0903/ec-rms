@@ -56,5 +56,18 @@ check('nurse cannot manage users', !\App\Permissions::can('nurse', 'users.manage
 check('admin can archive', \App\Permissions::can('admin', 'residents.archive'));
 check('relative reads family view', \App\Permissions::can('relative', 'family.read'));
 
+check('pharmacist sees everyone\'s work log', \App\Permissions::can('pharmacist', 'carelog.read_all'));
+check('nurse sees only own work log', !\App\Permissions::can('nurse', 'carelog.read_all') && \App\Permissions::can('nurse', 'carelog.read_own'));
+check('office cannot export', !\App\Permissions::can('office', 'data.export'));
+
+// Spreadsheets: what we write we can read back (text, numbers, dates, date-times, accents)
+$book = \App\Xlsx::read(\App\Xlsx::build([['name' => 'Thuốc', 'columns' => [['header' => 'Tên'], ['header' => 'Ngày', 'type' => 'date'], ['header' => 'Lúc', 'type' => 'datetime'], ['header' => 'Số', 'type' => 'number']],
+    'rows' => [['Nguyễn Văn Ấn <&>', '1940-03-05', '2026-12-19 08:30:00', 36.5]]]]));
+check('xlsx sheet name', $book[0]['name'] === 'Thuốc');
+check('xlsx round trip', $book[0]['rows'][1] === ['Nguyễn Văn Ấn <&>', '1940-03-05', '2026-12-19 08:30', 36.5]);
+check('zip rejects junk', (function () { try { \App\Zip::read('not a zip'); return false; } catch (\RuntimeException) { return true; } })());
+check('labels ignore accents and case', \App\Labels::value(\App\Labels::GENDER, ' NU ') === 'female' && \App\Labels::value(\App\Labels::MOBILITY, 'xe lăn') === 'wheelchair');
+check('labels unknown', \App\Labels::value(\App\Labels::FALL_RISK, 'rất cao') === null);
+
 echo ($failed ? "{$failed} of {$count} checks failed\n" : "All {$count} checks passed\n");
 exit($failed ? 1 : 0);

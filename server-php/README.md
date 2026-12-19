@@ -9,8 +9,21 @@ same JSON as the Node server in `server/`, so the React app in `client/` is used
 - No framework and no Composer on the host. PHPMailer 6 is included in `src/lib/vendor`.
 - MySQL 8 or MariaDB 10.6+.
 
-The Node server stays the reference: a change to the API is made in `server/` first, then
-here, and the side-by-side check below must still pass.
+Since December 2026 the PHP API is the one that goes live, and new features are built
+here only (Leah's choice, to avoid doing every change twice). The Node server in `server/`
+is kept as it was for the class demo. The side-by-side check below still covers everything
+both servers have; these exist only in PHP:
+
+- Photo updates for families are deleted after `photoRetentionDays` (setting, default 7;
+  clean-up runs after an API answer at most once an hour, no cron job) and can be downloaded
+  (`GET /api/files/photo-updates/:id?download=1`).
+- Work log, `GET /api/care-log` ("Nhật ký công việc"): Admin, head nurse and pharmacist see
+  everyone, other clinical staff their own. Edits and deletions of care records keep the
+  record before and after in the audit log.
+- Excel: `GET /api/export/:kind` (residents, medications, doses, vitals, beds),
+  `GET /api/import/template`, `POST /api/import/preview` (file) and `POST /api/import/commit`
+  (token). Admin and head nurse. `src/lib/Xlsx.php` reads and writes .xlsx with zlib and
+  SimpleXML only (no zip or intl extension needed).
 
 ## Folders
 
@@ -19,7 +32,7 @@ here, and the side-by-side check below must still pass.
 | `public/` | `.htaccess` (sends `/api/...` to PHP and every other page to React), `api/index.php`, the first-setup page. The React build is copied here. | yes |
 | `src/` | The API: `lib/` (router, validation, database, sign-in), `routes/`, `services/`, `models/`, `validators/`. `config.php` lives here. | no |
 | `uploads/` | Photos. Only served through `/api/files/...`, after a permission check. | no |
-| `var/` | Rate-limit counters. | no |
+| `var/` | Rate-limit counters, the photo clean-up time, import previews (kept 1 hour). | no |
 
 `src/`, `uploads/` and `var/` each carry a deny-all `.htaccess` as a second guard, but on
 the server they go outside `public_html`.

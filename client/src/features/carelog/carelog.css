@@ -33,4 +33,3 @@
   .carelog-entry { grid-template-columns: 1fr; gap: 0.15rem; }
   .carelog-diff div { grid-template-columns: 1fr; gap: 0; }
 }
-.table-scroll { overflow-x: auto; }
