@@ -1,0 +1,21 @@
+/* Nhập / xuất Excel */
+.data-range { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.data-range label { display: flex; align-items: center; gap: 0.4rem; }
+.export-list { list-style: none; margin: 0; padding: 0; }
+.export-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 0; border-top: 1px solid var(--border); }
+.export-list li:first-child { border-top: none; }
+.export-list p { margin: 0.2rem 0 0; }
+.import-steps { padding-left: 1.25rem; line-height: 1.6; }
+.import-steps li { margin-bottom: 0.9rem; }
+.import-steps .btn { margin-top: 0.4rem; }
+.import-upload { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.4rem; }
+.import-preview { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; }
+.import-preview h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+.import-sheet h4 { margin: 1.25rem 0 0.5rem; }
+.import-table td { vertical-align: top; font-size: 0.925rem; }
+.import-error td:last-child { color: var(--danger); }
+.import-skip td:last-child { color: var(--muted); }
+.import-ok td:last-child { color: var(--primary); }
+.import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.25rem; padding: 1rem; background: var(--bg); border-radius: var(--radius); }
+@media (max-width: 640px) { .export-list li { flex-direction: column; align-items: flex-start; } }
+.data-page .card { margin-bottom: 1rem; }

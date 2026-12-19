@@ -11,7 +11,6 @@ import { bedRoutes, residentPlacementRoutes, roomRoutes, settingsRoutes } from '
 import { assignmentRoutes, residentNurseRoutes, roomNurseRoutes } from './assignment.routes.js';
 import { doseRoutes, medicationDoseRoutes, residentDoseRoutes } from './dose.routes.js';
 import { notificationRoutes, residentFamilyRoutes } from './family.routes.js';
-import { aiStatusRoutes, familyAiRoutes, residentAiRoutes } from './ai.routes.js';
 
 const router = Router();
 
@@ -26,7 +25,6 @@ router.use('/resident-relatives', linkRoutes);
 router.use('/users', userPhotoRoutes);
 router.use('/users', userRoutes);
 router.use('/audit-logs', auditRoutes);
-router.use('/family/residents', familyAiRoutes);
 router.use('/family', familyRoutes);
 router.use('/medications', medicationDoseRoutes);
 router.use('/medications', medicationRoutes);
@@ -50,7 +48,5 @@ router.use('/beds', bedRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/residents', residentFamilyRoutes);
 router.use('/notifications', notificationRoutes);
-router.use('/residents', residentAiRoutes);
-router.use('/ai', aiStatusRoutes);
 
 export default router;

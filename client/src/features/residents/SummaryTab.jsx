@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { aiApi, summariesApi } from '../../api/ai.js';
+import { summariesApi } from '../../api/summaries.js';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import { useFetch } from '../../hooks/useFetch.js';
 import { useToast } from '../../hooks/useToast.jsx';
@@ -9,55 +9,26 @@ import { formatDate } from '../../utils/labels.js';
 import { errorMessage } from '../../utils/messages.js';
 import { can } from '../../utils/permissions.js';
 import { mondayOf, validateSummary } from '../../validation/summary.js';
-import { AiSummaryBox } from '../ai/AiSummaryBox.jsx';
-import { useAiEnabled } from '../ai/useAiStatus.js';
 
-/** Staff "Tóm tắt" tab: an AI handover summary, and the weekly summaries families read. */
+/** Staff "Tóm tắt" tab: the weekly summaries families read. */
 export default function SummaryTab({ residentId, readOnly }) {
   const { user } = useAuth();
-  const aiOn = useAiEnabled();
-  const [days, setDays] = useState(7);
-
   return (
     <div className="family-contact">
-      {aiOn && can(user, 'ai.staffSummary') && (
-        <AiSummaryBox
-          title="Tóm tắt nhanh cho nhân viên"
-          intro="AI đọc hồ sơ (chỉ số, ghi chú, liều thuốc, lịch) và viết tóm tắt để bàn giao ca. Tên người cao tuổi và số điện thoại không được gửi đi."
-          buttonLabel="Tóm tắt bằng AI"
-          disclaimer="Do AI viết từ hồ sơ, có thể sai hoặc thiếu. Kiểm tra lại hồ sơ gốc trước khi quyết định chăm sóc."
-          controls={(
-            <select className="input" aria-label="Khoảng thời gian" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-              <option value={7}>7 ngày qua</option>
-              <option value={14}>14 ngày qua</option>
-              <option value={30}>30 ngày qua</option>
-            </select>
-          )}
-          run={() => aiApi.staffSummary(residentId, days)}
-        />
-      )}
-      <WeeklySummaries residentId={residentId} canWrite={!readOnly && can(user, 'summaries.write')} aiOn={aiOn} />
+      <WeeklySummaries residentId={residentId} canWrite={!readOnly && can(user, 'summaries.write')} />
     </div>
   );
 }
 
-const blank = () => ({ weekStart: mondayOf(), content: '', fromAiDraft: false });
+const blank = () => ({ weekStart: mondayOf(), content: '' });
 
-function WeeklySummaries({ residentId, canWrite, aiOn }) {
+function WeeklySummaries({ residentId, canWrite }) {
   const toast = useToast();
   const { data, loading, error, reload } = useFetch(() => summariesApi.list(residentId), [residentId]);
-  const [form, setForm] = useState(null); // null | { id?, weekStart, content, fromAiDraft }
+  const [form, setForm] = useState(null); // null | { id?, weekStart, content }
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
-  const [busy, setBusy] = useState(''); // '' | 'draft' | 'save' | 'publish'
-
-  async function draftWithAi() {
-    setBusy('draft'); setFormError('');
-    try {
-      const { content } = await aiApi.weeklyDraft(residentId, form.weekStart);
-      setForm((f) => ({ ...f, content, fromAiDraft: true }));
-    } catch (err) { setFormError(errorMessage(err)); } finally { setBusy(''); }
-  }
+  const [busy, setBusy] = useState(''); // '' | 'save' | 'publish'
 
   async function save(publish) {
     const found = validateSummary(form);
@@ -66,7 +37,7 @@ function WeeklySummaries({ residentId, canWrite, aiOn }) {
     setBusy(publish ? 'publish' : 'save'); setFormError('');
     try {
       if (form.id) await summariesApi.update(form.id, { content: form.content, ...(publish && { publish: true }) });
-      else await summariesApi.create(residentId, { weekStart: form.weekStart, content: form.content, publish, fromAiDraft: form.fromAiDraft });
+      else await summariesApi.create(residentId, { weekStart: form.weekStart, content: form.content, publish });
       toast(publish ? 'Đã gửi tóm tắt cho gia đình.' : 'Đã lưu bản nháp.');
       setForm(null); reload();
     } catch (err) {
@@ -95,10 +66,9 @@ function WeeklySummaries({ residentId, canWrite, aiOn }) {
               onChange={(e) => setForm({ ...form, weekStart: e.target.value })} />
           </div>
           <FormField as="textarea" label="Nội dung" required rows={6} value={form.content} error={errors.content}
-            hint={form.fromAiDraft ? 'Bản nháp do AI viết từ ghi chú gia đình được xem. Hãy đọc và sửa trước khi gửi.' : 'Viết về sinh hoạt, ăn uống, tinh thần và lịch sắp tới. Không ghi tên thuốc hay chỉ số cụ thể.'}
+            hint="Viết về sinh hoạt, ăn uống, tinh thần và lịch sắp tới. Không ghi tên thuốc hay chỉ số cụ thể."
             onChange={(e) => setForm({ ...form, content: e.target.value })} />
           <div className="actions draft-actions">
-            {aiOn && !form.id && <button type="button" className="btn btn-secondary" onClick={draftWithAi} disabled={Boolean(busy)}>{busy === 'draft' ? 'AI đang viết…' : '✦ Soạn nháp bằng AI'}</button>}
             <span className="spacer" />
             <button type="button" className="btn btn-secondary" onClick={() => setForm(null)} disabled={Boolean(busy)}>Hủy</button>
             <button type="button" className="btn btn-secondary" onClick={() => save(false)} disabled={Boolean(busy)}>{busy === 'save' ? 'Đang lưu…' : 'Lưu nháp'}</button>

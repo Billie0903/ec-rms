@@ -20,7 +20,7 @@ const ACTION_LABELS = {
   'user.disable': 'Khóa tài khoản', 'user.enable': 'Mở khóa tài khoản', 'user.resend_invite': 'Gửi lại link kích hoạt',
   'relative.link': 'Liên kết người thân', 'relative.unlink': 'Hủy liên kết', 'relative.relink': 'Liên kết lại', 'relative.update': 'Đổi quyền xem',
   'resident.photo_add': 'Thêm ảnh đại diện', 'resident.photo_replace': 'Đổi ảnh đại diện', 'resident.photo_remove': 'Xóa ảnh đại diện',
-  'photo_update.create': 'Đăng ảnh', 'photo_update.update': 'Sửa chú thích ảnh', 'photo_update.delete': 'Xóa ảnh',
+  'photo_update.create': 'Đăng ảnh', 'photo_update.update': 'Sửa chú thích ảnh', 'photo_update.delete': 'Xóa ảnh', 'photo_update.expire': 'Tự xóa ảnh cũ',
 };
 const label = (a) => ACTION_LABELS[a] || a;
 const ENTITY = { user: 'Tài khoản', resident: 'Hồ sơ', deletion_request: 'Yêu cầu lưu trữ', resident_relative: 'Liên kết', photo_update: 'Ảnh' };
@@ -52,7 +52,7 @@ export default function AuditPage() {
               {data.data.map((a) => (
                 <tr key={a.id}>
                   <td data-label="Thời gian">{formatDate(a.createdAt, true)}</td>
-                  <td data-label="Người thực hiện">{a.actorName || '—'}{a.actorRole && <div className="muted small">{ROLE_LABELS[a.actorRole]}</div>}</td>
+                  <td data-label="Người thực hiện">{a.actorName || (a.actorRole ? '—' : 'Hệ thống')}{a.actorRole && <div className="muted small">{ROLE_LABELS[a.actorRole]}</div>}</td>
                   <td data-label="Hoạt động">{label(a.action)}</td>
                   <td data-label="Đối tượng">{ENTITY[a.entityType] || a.entityType} #{a.entityId ?? '—'}</td>
                   <td data-label="Chi tiết" className="small">{describe(a)}</td>

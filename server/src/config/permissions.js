@@ -38,7 +38,6 @@ export const PERMISSIONS = {
   'summaries.read': CLINICAL_ROLES,
   'summaries.write': CLINICAL_ROLES,
   // AI handover summary from the full record (medical data, so clinical staff only).
-  'ai.staffSummary': CLINICAL_ROLES,
   'rooms.read': STAFF_ROLES,
   'rooms.manage': ['admin'],
   'placement.write': ['admin', 'office', 'head_nurse'],

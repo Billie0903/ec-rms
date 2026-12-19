@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cài đặt lần đầu</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; color: #1f2a24; }
+  h1 { font-size: 24px; } h2 { font-size: 18px; margin-top: 32px; }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; border: 1px solid #9aa79f; border-radius: 6px; }
+  button { margin-top: 16px; padding: 10px 18px; font-size: 16px; background: #2f6b4f; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  .out { margin-top: 16px; padding: 12px; background: #f1f5f2; border-radius: 6px; word-break: break-all; white-space: pre-wrap; }
+  .note { color: #56635b; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Cài đặt lần đầu</h1>
+<p class="note">Trang này chỉ hoạt động khi <code>setup_token</code> trong <code>config.php</code> có giá trị.
+Làm xong, hãy đặt lại <code>'setup_token' =&gt; ''</code> để tắt trang này.</p>
+
+<h2>1. Tạo tài khoản Chủ sở hữu (Admin chính)</h2>
+<form id="owner">
+  <label for="t1">Setup token</label><input id="t1" name="token" required autocomplete="off">
+  <label for="n">Họ và tên</label><input id="n" name="fullName" required>
+  <label for="e">Email</label><input id="e" name="email" type="email" required>
+  <label for="p">Số điện thoại (không bắt buộc)</label><input id="p" name="phone">
+  <button>Tạo tài khoản</button>
+  <div class="out" id="o1" hidden></div>
+</form>
+
+<h2>2. Chủ sở hữu bị khóa hoặc quên mật khẩu</h2>
+<form id="reset">
+  <label for="t2">Setup token</label><input id="t2" name="token" required autocomplete="off">
+  <button>Lấy liên kết mới</button>
+  <div class="out" id="o2" hidden></div>
+</form>
+
+<script src="setup.js"></script>
+</body>
+</html>

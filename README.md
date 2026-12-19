@@ -7,6 +7,7 @@ A web app for an elderly care center to manage residents' care records, with a p
 - Spec: [`docs/SPEC.md`](docs/SPEC.md)
 - Database design and ERD: [`docs/ERD.md`](docs/ERD.md)
 - Put the demo online: [`docs/DEPLOY.md`](docs/DEPLOY.md)
+- The live site (PHP hosting, no Node.js): [`server-php/README.md`](server-php/README.md)
 
 ## Requirements
 
@@ -43,7 +44,7 @@ Everyone can also sign in with their phone number instead of the email (for exam
 
 `admin2@ecrms.test` is a placeholder second Admin with no password: the Owner can change its email on the **Accounts** page and send it an activation link. Who may do what is set in one place: `server/src/config/permissions.js`.
 
-**Upgrading an existing database without losing data:** run `database/migrations/001-roles-and-owner.sql` once (phpMyAdmin → Import). It turns Operator accounts into Nurse, marks the oldest Admin as Owner and adds the placeholder second Admin. Then run `database/migrations/002-rooms-and-beds.sql` once: it adds rooms and beds, loads the 13 rooms from the asset inventory, moves each resident's old room text onto a bed where that room exists, and lists anyone still needing a bed. Then `003-primary-nurse.sql` (primary nurse per resident), then `004-dose-checklist.sql` (daily dose checklist), then `005-phone-sign-in.sql` (sign in with a phone or email, password reset; it lists any phone number used by two accounts, which you fix before it can finish), then `006-family-notifications.sql` (notifications for families and the call log), then `007-ai-summaries.sql` (cache for AI summaries), then `008-user-photos.sql` (optional profile photos for staff and relatives), then `009-pharmacist-not-primary-nurse.sql` (the pharmacist is no longer a primary-nurse choice). If the Owner password is ever lost, run `npm run reset-owner-password` in `server/` on the machine that hosts the app.
+**Upgrading an existing database without losing data:** run `database/migrations/001-roles-and-owner.sql` once (phpMyAdmin → Import). It turns Operator accounts into Nurse, marks the oldest Admin as Owner and adds the placeholder second Admin. Then run `database/migrations/002-rooms-and-beds.sql` once: it adds rooms and beds, loads the 13 rooms from the asset inventory, moves each resident's old room text onto a bed where that room exists, and lists anyone still needing a bed. Then `003-primary-nurse.sql` (primary nurse per resident), then `004-dose-checklist.sql` (daily dose checklist), then `005-phone-sign-in.sql` (sign in with a phone or email, password reset; it lists any phone number used by two accounts, which you fix before it can finish), then `006-family-notifications.sql` (notifications for families and the call log), then `007-ai-summaries.sql`, then `008-user-photos.sql` (optional profile photos for staff and relatives), then `009-pharmacist-not-primary-nurse.sql` (the pharmacist is no longer a primary-nurse choice), then `010-remove-ai.sql` (removes the AI summaries feature's table). If the Owner password is ever lost, run `npm run reset-owner-password` in `server/` on the machine that hosts the app.
 
 **Older upgrades:** the photo feature added the `photo_updates` table, `residents.photo_file` and `resident_relatives.photo_consent`. Import `schema.sql` and `seed.sql` again (this resets the demo data).
 
@@ -72,7 +73,6 @@ npm run dev                 # http://localhost:4000, check http://localhost:4000
 | `CENTER_TZ` | The center's time zone (default `Asia/Ho_Chi_Minh`). Decides which day a dose belongs to and sets the database clock for the app's connections |
 | `UPLOAD_DIR` | Folder for uploaded photos (default `uploads`, i.e. `server/uploads`). On a real server put it **outside** `public_html`: photos are only served through the logged-in `/api/files/...` endpoints |
 | `SMTP_*` | Mail server for activation links, password reset links and "you have a new notification" emails. Optional in development: without it, links are printed in the server console |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Turns on the AI summaries (optional; without a key the AI buttons are hidden). **The free tier may only be used with the fake demo data**: Google may read and keep what is sent. Use a paid (billing-enabled) key before real residents' data goes in |
 
 `.env` is ignored by Git. Never commit real passwords or secrets.
 
@@ -100,14 +100,10 @@ In development, Vite forwards `/api` requests to `http://localhost:4000`, so sta
 - **Emergencies:** staff phone the family from the resident's *Liên lạc gia đình* tab (emergency contacts first) and log each call. Setting a resident to *hospital* opens that tab and sends the family a "please call the center" notification. A death is never announced by the app.
 - **Notifications:** relatives see a bell with the unread count. Admin, Office and Head nurse can send a notification; weekly summaries and new photos add one automatically. Emails and the "Sao chép gửi Zalo" text never include health details.
 
-## AI summaries (optional)
-
-Put a Gemini key in `GEMINI_API_KEY` (from https://aistudio.google.com/apikey) and restart the server. Clinical staff then see "Tóm tắt bằng AI" and "Soạn nháp bằng AI" in a resident's **Tóm tắt** tab, and relatives see "Tóm tắt cho tôi" on their family page. Names and phone numbers are removed before anything is sent. **Use the free tier only with the fake demo data:** Google may read and keep free-tier requests. Real residents need a billing-enabled key.
-
 ## 4. Tests
 
 ```bash
-cd server && npm test       # API rules: permissions, sign-in, rooms, doses, notifications, AI summaries (node:test)
+cd server && npm test       # API rules: permissions, sign-in, rooms, doses, notifications (node:test)
 cd client && npm test       # form validation and small helpers
 ```
 

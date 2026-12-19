@@ -25,5 +25,9 @@ export function validateSettings(f) {
   if (!Number.isInteger(cap) || cap < 1 || cap > 1000) e.licensedCapacity = 'Công suất từ 1 đến 1000 người.';
   const target = Number(f.nurseTarget);
   if (!Number.isInteger(target) || target < 1 || target > 30) e.nurseTarget = 'Mục tiêu từ 1 đến 30 người.';
+  if (f.photoRetentionDays !== undefined) {
+    const days = Number(f.photoRetentionDays);
+    if (!Number.isInteger(days) || days < 1 || days > 90) e.photoRetentionDays = 'Từ 1 đến 90 ngày.';
+  }
   return e;
 }

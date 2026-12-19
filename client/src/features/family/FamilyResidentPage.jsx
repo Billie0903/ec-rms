@@ -7,17 +7,13 @@ import { ScheduleList } from '../residents/ScheduleTab.jsx';
 import { ALLERGY_TYPE, MOBILITY, NOTE_CATEGORY, ROUTE, SEVERITY, STATUS, VITAL_FLAGS, formatDate, initials } from '../../utils/labels.js';
 import { errorMessage } from '../../utils/messages.js';
 import PhotoTimeline from './PhotoTimeline.jsx';
-import { aiApi } from '../../api/ai.js';
-import { AiSummaryBox } from '../ai/AiSummaryBox.jsx';
 import { Avatar } from '../../components/Avatar.jsx';
-import { useAiEnabled } from '../ai/useAiStatus.js';
 
 
 /** Read-only view for a relative. Sections depend on the access level the server returns. */
 export default function FamilyResidentPage() {
   const { residentId } = useParams();
   const { data, loading, error, reload } = useFetch(() => familyApi.get(residentId), [residentId]);
-  const aiOn = useAiEnabled();
 
   if (loading) return <Loading />;
   if (error) {
@@ -68,16 +64,7 @@ export default function FamilyResidentPage() {
           </>
         )}
       </div>
-      {aiOn && (
-        <AiSummaryBox
-          title="Tóm tắt bằng AI"
-          intro="AI tóm tắt ngắn gọn những thông tin bạn đang được xem về cụ: lịch, tóm tắt tuần và ghi chú nhân viên chia sẻ."
-          buttonLabel="Tóm tắt cho tôi"
-          disclaimer="Do AI viết từ thông tin bạn được xem, có thể chưa chính xác. Nếu có điều gì chưa rõ, hãy gọi trung tâm."
-          run={() => aiApi.familySummary(residentId)}
-        />
-      )}
-    {data.photoUpdates && <PhotoTimeline items={data.photoUpdates} />}
+    {data.photoUpdates && <PhotoTimeline items={data.photoUpdates} keepDays={data.photoKeepDays} />}
       <div className="card">
         <h2 className="h2">Lịch sắp tới</h2>
         {schedules.length === 0 ? <p className="muted">Chưa có lịch nào sắp tới.</p> : <ScheduleList items={schedules} />}

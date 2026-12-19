@@ -1,0 +1,7 @@
+# Real settings and secrets
+src/config.php
+# React build copied in for local runs (the package build does this itself)
+public/assets/
+public/index.html
+public/favicon.svg
+public/api/app-path.php

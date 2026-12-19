@@ -6,6 +6,7 @@ import { useToast } from '../../hooks/useToast.jsx';
 import { FormField } from '../../components/FormField.jsx';
 import { Alert, EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx';
 import { formatDate } from '../../utils/labels.js';
+import { downloadUrl, expiryLabel } from '../../utils/photoExpiry.js';
 import { errorMessage } from '../../utils/messages.js';
 import { CAPTION_MAX, PHOTO_TYPES, checkPhotoFile, validateCaption } from '../../validation/photo.js';
 
@@ -13,6 +14,8 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const parseDate = (v) => new Date(String(v).replace(' ', 'T'));
 /** True when the newest photo is more than a week old (or there is none). */
 const isDue = (photos) => !photos[0] || Date.now() - parseDate(photos[0].createdAt).getTime() > WEEK_MS;
+/** Days a photo is kept, from its dates (the server sends both). */
+const keepDays = (p) => Math.round((parseDate(p.expiresAt) - parseDate(p.createdAt)) / (24 * 60 * 60 * 1000));
 
 /**
  * Staff side of "photo updates": post a photo with a caption (about once a week),
@@ -41,6 +44,7 @@ export default function PhotosTab({ residentId, readOnly }) {
       </div>
       <p className="muted small">
         Chỉ người thân có quyền xem <strong>đầy đủ</strong> và đã <strong>đồng ý xem ảnh</strong> (tab Người thân) mới thấy các ảnh này. Nên đăng khoảng mỗi tuần một lần.
+        {' '}Ảnh tự xóa sau {data?.[0] ? keepDays(data[0]) : 7} ngày để tiết kiệm dung lượng; gia đình có thể tải về trước đó.
       </p>
       {due && !adding && (
         <Alert type="info">{data[0] ? `Ảnh gần nhất đăng ngày ${formatDate(data[0].createdAt)}, đã hơn một tuần.` : 'Chưa có ảnh nào.'} Hãy đăng ảnh mới cho gia đình.</Alert>
@@ -61,13 +65,12 @@ export default function PhotosTab({ residentId, readOnly }) {
                 ) : (
                   <>
                     {p.caption ? <p>{p.caption}</p> : <p className="muted">Không có chú thích</p>}
-                    <div className="muted small">{formatDate(p.createdAt, true)} · {p.postedByName || '—'}</div>
-                    {canChange(p) && (
-                      <div className="row-actions">
-                        <button className="btn btn-link" onClick={() => setEditing(p.id)}>Sửa chú thích</button>
-                        <button className="btn btn-link danger" onClick={() => remove(p)}>Xóa</button>
-                      </div>
-                    )}
+                    <div className="muted small">{formatDate(p.createdAt, true)} · {p.postedByName || '—'} · {expiryLabel(p.expiresAt)}</div>
+                    <div className="row-actions">
+                      <a className="btn btn-link" href={downloadUrl(p.url)} download>Tải về</a>
+                      {canChange(p) && <button className="btn btn-link" onClick={() => setEditing(p.id)}>Sửa chú thích</button>}
+                      {canChange(p) && <button className="btn btn-link danger" onClick={() => remove(p)}>Xóa</button>}
+                    </div>
                   </>
                 )}
               </div>

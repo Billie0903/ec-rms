@@ -281,7 +281,7 @@ CREATE TABLE weekly_summaries (
   resident_id   INT UNSIGNED NOT NULL,
   week_start    DATE NOT NULL,
   content       TEXT NOT NULL,
-  source        ENUM('ai','staff') NOT NULL DEFAULT 'staff',
+  source        ENUM('ai','staff') NOT NULL DEFAULT 'staff' COMMENT 'ai = old drafts from the removed AI feature',
   published_at  DATETIME NULL COMMENT 'NULL = draft, not visible to relatives',
   published_by  INT UNSIGNED NULL,
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -394,22 +394,3 @@ CREATE TABLE family_calls (
   CONSTRAINT fk_calls_caller   FOREIGN KEY (called_by)        REFERENCES users(id)     ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------------
--- AI summaries (week 3, step 9): a cache, so the same facts are not sent twice.
--- ---------------------------------------------------------------------------
--- The prompt never holds the resident's name, staff or relative names, phone
--- numbers or room. input_hash is a SHA-256 of the facts that were sent: a new
--- note or vital sign changes it, and the summary is written again.
-CREATE TABLE ai_summaries (
-  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  resident_id  INT UNSIGNED NOT NULL,
-  audience     ENUM('staff','family_full','family_basic','weekly_draft') NOT NULL,
-  input_hash   CHAR(64) NOT NULL,
-  content      TEXT NOT NULL,
-  model        VARCHAR(60) NOT NULL,
-  created_by   INT UNSIGNED NULL,
-  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_ai_lookup (resident_id, audience, input_hash, created_at),
-  CONSTRAINT fk_ai_resident FOREIGN KEY (resident_id) REFERENCES residents(id) ON DELETE RESTRICT,
-  CONSTRAINT fk_ai_creator  FOREIGN KEY (created_by)  REFERENCES users(id)     ON DELETE SET NULL
-) ENGINE=InnoDB;
