@@ -18,6 +18,11 @@ export const adminApi = {
   linkRelative: (residentId, body) => api.post(`/residents/${residentId}/relatives`, body).then(d),
   updateLink: (linkId, body) => api.patch(`/resident-relatives/${linkId}`, body).then(d),
 
+  /** The "Phân quyền" board. */
+  getPermissions: () => api.get('/permissions').then(d),
+  setPermission: (body) => api.put('/permissions', body).then(d),
+  resetPermissions: (role) => api.post('/permissions/reset', role ? { role } : {}).then(d),
+
   listAudit: (params) => api.get(`/audit-logs${qs(params)}`),
 };
 

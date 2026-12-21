@@ -66,6 +66,20 @@ final class UserRules
         ]);
     }
 
+    public static function permissionSwitch(): \App\Schema
+    {
+        return V::obj([
+            'role' => V::enum(Permissions::ROLES, 'Choose a role.'),
+            'permission' => V::enum(array_keys(Permissions::TABLE), 'Unknown permission.'),
+            'allowed' => V::bool(),
+        ]);
+    }
+
+    public static function permissionReset(): \App\Schema
+    {
+        return V::obj(['role' => V::enum(Permissions::EDITABLE_ROLES)->optional()]);
+    }
+
     public static function listQuery(): \App\Schema
     {
         return V::obj([

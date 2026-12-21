@@ -7,6 +7,7 @@ import { Avatar } from '../../components/Avatar.jsx';
 import { CopyLink } from '../../components/CopyLink.jsx';
 import { FormField } from '../../components/FormField.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { RelativePicker } from '../../components/RelativePicker.jsx';
 import { Alert, EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx';
 import { ACCESS_LEVEL, ACCOUNT_STATUS, formatDate, options } from '../../utils/labels.js';
 import { errorMessage } from '../../utils/messages.js';
@@ -104,7 +105,7 @@ export default function RelativesTab({ residentId, residentName, readOnly }) {
 }
 
 const BLANK = {
-  mode: 'new', relativeUserId: '', fullName: '', email: '', phone: '',
+  mode: 'new', relativeUserId: '', picked: null, fullName: '', email: '', phone: '',
   relationship: '', accessLevel: 'basic', photoConsent: false, isEmergencyContact: false, isLegalGuardian: false, consentNote: '', consentConfirmed: false,
 };
 
@@ -113,7 +114,6 @@ function AddRelativeModal({ open, residentId, residentName, linkedIds, onClose, 
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { data: relatives } = useFetch(() => (open ? adminApi.listRelativeAccounts() : Promise.resolve([])), [open]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const field = (k) => ({ name: k, value: form[k], error: errors[k], onChange: set(k) });
@@ -155,8 +155,8 @@ function AddRelativeModal({ open, residentId, residentName, linkedIds, onClose, 
             <FormField type="email" label="Email" hint="Tùy chọn. Có email thì tự lấy lại được mật khẩu." {...field('email')} />
           </div>
         ) : (
-          <FormField as="select" label="Tài khoản người thân" required placeholder="Chọn…"
-            options={(relatives ?? []).filter((u) => !linkedIds.includes(u.id)).map((u) => ({ value: String(u.id), label: `${u.full_name} (${[u.phone, u.email].filter(Boolean).join(', ')})` }))} {...field('relativeUserId')} />
+          <RelativePicker value={form.picked} excludeIds={linkedIds} error={errors.relativeUserId}
+            onChange={(u) => setForm((f) => ({ ...f, picked: u, relativeUserId: u ? String(u.id) : '' }))} />
         )}
 
         <div className="grid-2">

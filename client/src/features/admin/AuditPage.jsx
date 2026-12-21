@@ -5,11 +5,12 @@ import { Pagination } from '../../components/Pagination.jsx';
 import { EmptyState, ErrorState, Loading } from '../../components/StateViews.jsx';
 import { formatDate } from '../../utils/labels.js';
 import { ROLE_LABELS, errorMessage } from '../../utils/messages.js';
+import { PERMISSION_LABELS } from '../../utils/permissions.js';
 
 const ACTIONS = {
   'auth.': 'Đăng nhập / kích hoạt', 'resident.': 'Hồ sơ người cao tuổi', 'relative.': 'Liên kết người thân', 'user.': 'Tài khoản',
   'medication.': 'Thuốc', 'vitals.': 'Chỉ số sức khỏe', 'care_note.': 'Ghi chú chăm sóc', 'schedule.': 'Lịch',
-  'allergy.': 'Dị ứng', 'condition.': 'Bệnh lý', 'photo_update.': 'Ảnh gửi gia đình',
+  'allergy.': 'Dị ứng', 'condition.': 'Bệnh lý', 'photo_update.': 'Ảnh gửi gia đình', 'permissions.': 'Phân quyền',
 };
 
 const ACTION_LABELS = {
@@ -21,9 +22,10 @@ const ACTION_LABELS = {
   'relative.link': 'Liên kết người thân', 'relative.unlink': 'Hủy liên kết', 'relative.relink': 'Liên kết lại', 'relative.update': 'Đổi quyền xem',
   'resident.photo_add': 'Thêm ảnh đại diện', 'resident.photo_replace': 'Đổi ảnh đại diện', 'resident.photo_remove': 'Xóa ảnh đại diện',
   'photo_update.create': 'Đăng ảnh', 'photo_update.update': 'Sửa chú thích ảnh', 'photo_update.delete': 'Xóa ảnh', 'photo_update.expire': 'Tự xóa ảnh cũ',
+  'permissions.change': 'Đổi phân quyền', 'permissions.reset': 'Khôi phục phân quyền mặc định', 'user.reset_link': 'Tạo link đặt lại mật khẩu',
 };
 const label = (a) => ACTION_LABELS[a] || a;
-const ENTITY = { user: 'Tài khoản', resident: 'Hồ sơ', deletion_request: 'Yêu cầu lưu trữ', resident_relative: 'Liên kết', photo_update: 'Ảnh' };
+const ENTITY = { user: 'Tài khoản', resident: 'Hồ sơ', deletion_request: 'Yêu cầu lưu trữ', resident_relative: 'Liên kết', photo_update: 'Ảnh', role: 'Vai trò' };
 
 export default function AuditPage() {
   const [filters, setFilters] = useState({ action: '', from: '', to: '', page: 1 });
@@ -54,7 +56,7 @@ export default function AuditPage() {
                   <td data-label="Thời gian">{formatDate(a.createdAt, true)}</td>
                   <td data-label="Người thực hiện">{a.actorName || (a.actorRole ? '—' : 'Hệ thống')}{a.actorRole && <div className="muted small">{ROLE_LABELS[a.actorRole]}</div>}</td>
                   <td data-label="Hoạt động">{label(a.action)}</td>
-                  <td data-label="Đối tượng">{ENTITY[a.entityType] || a.entityType} #{a.entityId ?? '—'}</td>
+                  <td data-label="Đối tượng">{ENTITY[a.entityType] || a.entityType}{a.entityId != null && ` #${a.entityId}`}</td>
                   <td data-label="Chi tiết" className="small">{describe(a)}</td>
                 </tr>
               ))}
@@ -71,5 +73,10 @@ function describe(a) {
   const before = a.beforeData ? (typeof a.beforeData === 'string' ? JSON.parse(a.beforeData) : a.beforeData) : null;
   const after = a.afterData ? (typeof a.afterData === 'string' ? JSON.parse(a.afterData) : a.afterData) : null;
   if (!after) return '—';
+  if (a.action.startsWith('permissions.')) {
+    const { role, ...flags } = after;
+    const list = (on) => Object.keys(flags).filter((k) => flags[k] === on).map((k) => PERMISSION_LABELS[k] || k).join(', ');
+    return [`${ROLE_LABELS[role] || role}`, list(true) && `bật: ${list(true)}`, list(false) && `tắt: ${list(false)}`].filter(Boolean).join(' · ');
+  }
   return Object.keys(after).map((k) => (before && k in before ? `${k}: ${before[k]} → ${after[k]}` : `${k}: ${after[k]}`)).join('; ');
 }

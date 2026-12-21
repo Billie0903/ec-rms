@@ -14,6 +14,7 @@ import ApprovalsPage from './features/admin/ApprovalsPage.jsx';
 import FamilyPage from './features/family/FamilyPage.jsx';
 import UsersPage from './features/admin/UsersPage.jsx';
 import AuditPage from './features/admin/AuditPage.jsx';
+import PermissionsPage from './features/admin/PermissionsPage.jsx';
 import FamilyResidentPage from './features/family/FamilyResidentPage.jsx';
 import NotificationsPage from './features/notifications/NotificationsPage.jsx';
 import NotFoundPage from './features/NotFoundPage.jsx';
@@ -22,7 +23,6 @@ import AssignmentsPage from './features/assignments/AssignmentsPage.jsx';
 import DosesPage from './features/doses/DosesPage.jsx';
 import CareLogPage from './features/carelog/CareLogPage.jsx';
 import DataPage from './features/data/DataPage.jsx';
-import { PERMISSIONS } from './utils/permissions.js';
 
 export default function App() {
   return (
@@ -42,30 +42,30 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<HomeRedirect />} />
 
-              <Route element={<RequireAuth roles={PERMISSIONS['residents.read']} />}>
+              <Route element={<RequireAuth permission="residents.read" />}>
                 <Route path="/residents" element={<ResidentsPage />} />
                 <Route path="/residents/new" element={<ResidentFormPage />} />
                 <Route path="/residents/:id" element={<ResidentDetailPage />} />
                 <Route path="/residents/:id/edit" element={<ResidentFormPage />} />
               </Route>
 
-              <Route element={<RequireAuth roles={PERMISSIONS['rooms.read']} />}>
+              <Route element={<RequireAuth permission="rooms.read" />}>
                 <Route path="/rooms" element={<RoomsPage />} />
               </Route>
 
-              <Route element={<RequireAuth roles={PERMISSIONS['doses.read']} />}>
+              <Route element={<RequireAuth permission="doses.read" />}>
                 <Route path="/doses" element={<DosesPage />} />
               </Route>
 
-              <Route element={<RequireAuth roles={PERMISSIONS['carelog.read_own']} />}>
+              <Route element={<RequireAuth permission="carelog.read_own" />}>
                 <Route path="/care-log" element={<CareLogPage />} />
               </Route>
 
-              <Route element={<RequireAuth roles={PERMISSIONS['data.export']} />}>
+              <Route element={<RequireAuth permission="data.export" />}>
                 <Route path="/data" element={<DataPage />} />
               </Route>
 
-              <Route element={<RequireAuth roles={PERMISSIONS['assignments.manage']} />}>
+              <Route element={<RequireAuth permission="assignments.manage" />}>
                 <Route path="/assignments" element={<AssignmentsPage />} />
               </Route>
 
@@ -75,10 +75,17 @@ export default function App() {
                 <Route path="/notifications" element={<NotificationsPage />} />
               </Route>
 
-              <Route element={<RequireAuth roles={['admin']} />}>
+              <Route element={<RequireAuth permission="residents.archive" />}>
                 <Route path="/admin/approvals" element={<ApprovalsPage />} />
+              </Route>
+              <Route element={<RequireAuth permission={['users.manage', 'users.manage_staff']} />}>
                 <Route path="/admin/users" element={<UsersPage />} />
+              </Route>
+              <Route element={<RequireAuth permission="audit.read" />}>
                 <Route path="/admin/audit" element={<AuditPage />} />
+              </Route>
+              <Route element={<RequireAuth permission="permissions.manage" />}>
+                <Route path="/admin/permissions" element={<PermissionsPage />} />
               </Route>
             </Route>
           </Route>

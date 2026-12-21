@@ -10,6 +10,7 @@ use App\Router;
 use App\Services\Audit;
 use App\Services\Family;
 use App\Services\Relatives;
+use App\Services\RolePermissions;
 use App\Services\Users;
 use App\V;
 use App\Validators\UserRules as R;
@@ -21,6 +22,8 @@ final class AdminRoutes
     {
         $auth = [Auth::class, 'authenticate'];
         $can = [Auth::class, 'can'];
+        // Admins manage every account; Office (users.manage_staff) every account except Admins (checked in Users).
+        $accounts = Auth::canAny('users.manage', 'users.manage_staff');
         $id = V::idParam();
         $pid = fn (Request $q) => $q->valid['params']['id'];
 
@@ -37,16 +40,23 @@ final class AdminRoutes
         // Office can also give a relative a password reset link (to send by Zalo).
         $r->add('POST', '/users/relatives/:id/reset-link', $auth, $can('relatives.write'), V::step(['params' => $id]),
             fn (Request $q) => Res::ok(Users::issueResetLink($pid($q), $q->user, $q->ip, true)));
-        $r->add('GET', '/users', $auth, $can('users.manage'), V::step(['query' => R::listQuery()]),
-            fn (Request $q) => Res::ok(Users::list($q->valid['query'])));
-        $r->add('POST', '/users', $auth, $can('users.manage'), V::step(['body' => R::create()]),
+        $r->add('GET', '/users', $auth, $accounts, V::step(['query' => R::listQuery()]),
+            fn (Request $q) => Res::ok(Users::list($q->valid['query'], $q->user)));
+        $r->add('POST', '/users', $auth, $accounts, V::step(['body' => R::create()]),
             fn (Request $q) => Res::created(Users::create($q->valid['body'], $q->user, $q->ip)));
-        $r->add('PATCH', '/users/:id', $auth, $can('users.manage'), V::step(['params' => $id, 'body' => R::update()]),
+        $r->add('PATCH', '/users/:id', $auth, $accounts, V::step(['params' => $id, 'body' => R::update()]),
             fn (Request $q) => Res::ok(Users::update($pid($q), $q->valid['body'], $q->user, $q->ip)));
-        $r->add('POST', '/users/:id/resend-invite', $auth, $can('users.manage'), V::step(['params' => $id]),
+        $r->add('POST', '/users/:id/resend-invite', $auth, $accounts, V::step(['params' => $id]),
             fn (Request $q) => Res::ok(Users::resendInvite($pid($q), $q->user, $q->ip)));
-        $r->add('POST', '/users/:id/reset-link', $auth, $can('users.manage'), V::step(['params' => $id]),
+        $r->add('POST', '/users/:id/reset-link', $auth, $accounts, V::step(['params' => $id]),
             fn (Request $q) => Res::ok(Users::issueResetLink($pid($q), $q->user, $q->ip)));
+
+        // The "Phân quyền" board.
+        $r->add('GET', '/permissions', $auth, $can('permissions.manage'), fn () => Res::ok(RolePermissions::board()));
+        $r->add('PUT', '/permissions', $auth, $can('permissions.manage'), V::step(['body' => R::permissionSwitch()]),
+            fn (Request $q) => Res::ok(RolePermissions::set($q->valid['body']['role'], $q->valid['body']['permission'], $q->valid['body']['allowed'], $q->user, $q->ip)));
+        $r->add('POST', '/permissions/reset', $auth, $can('permissions.manage'), V::step(['body' => R::permissionReset()]),
+            fn (Request $q) => Res::ok(RolePermissions::reset($q->valid['body']['role'] ?? null, $q->user, $q->ip)));
 
         $r->add('GET', '/audit-logs', $auth, $can('audit.read'), V::step(['query' => R::auditQuery()]), function (Request $q) {
             $out = Audit::list($q->valid['query']);

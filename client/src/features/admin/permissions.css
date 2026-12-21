@@ -1,0 +1,17 @@
+.perm-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin-bottom: 0.75rem; }
+.perm-board { padding: 0; }
+.perm-board .table { margin: 0; min-width: 760px; }
+.perm-board thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.perm-col { text-align: center; width: 112px; white-space: nowrap; }
+.perm-group th { background: var(--primary-soft); color: var(--primary-hover); text-align: left; font-size: 0.9rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.perm-medical { display: inline-block; margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: var(--danger-soft); color: var(--danger); vertical-align: middle; }
+.perm-dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #d08a1e; vertical-align: middle; }
+.perm-lock { color: var(--muted); font-size: 0.85rem; }
+.perm-lock.on { color: var(--primary); font-weight: 600; }
+
+.switch { position: relative; width: 44px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: #c9d1cc; cursor: pointer; vertical-align: middle; transition: background 0.15s; }
+.switch.on { background: var(--primary); }
+.switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.switch:disabled { cursor: progress; opacity: 0.7; }
+.switch-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+.switch.on .switch-knob { transform: translateX(20px); }

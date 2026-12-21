@@ -61,6 +61,23 @@ final class Auth
         };
     }
 
+    /** Step factory: allow roles holding any one of the permissions. */
+    public static function canAny(string ...$permissions): \Closure
+    {
+        foreach ($permissions as $p) Permissions::can('admin', $p);
+        return function (Request $req) use ($permissions): void {
+            if (!$req->user) throw ApiError::unauthorized();
+            foreach ($permissions as $p) if (Permissions::can($req->user['role'], $p)) return;
+            throw ApiError::forbidden();
+        };
+    }
+
+    /** The user as sent to the browser, with what their role may do (the client hides buttons with it). */
+    public static function withPermissions(array $user): array
+    {
+        return [...$user, 'permissions' => Permissions::forRole($user['role'])];
+    }
+
     private static function b64(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
     private static function unb64(string $s): string|false { return base64_decode(strtr($s, '-_', '+/'), true); }
 
