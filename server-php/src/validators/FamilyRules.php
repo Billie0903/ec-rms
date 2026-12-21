@@ -9,7 +9,7 @@ use App\V;
 final class FamilyRules
 {
     public const NOTIFICATION_KINDS = ['update', 'urgent'];
-    public const CALL_REASONS = ['hospital', 'fall', 'health_change', 'death', 'routine', 'other'];
+    public const CALL_REASONS = ['hospital', 'fall', 'health_change', 'death', 'routine', 'medicine', 'other'];
     public const CALL_OUTCOMES = ['reached', 'no_answer', 'busy', 'wrong_number', 'left_message'];
 
     /** A message staff send to a resident's family. */

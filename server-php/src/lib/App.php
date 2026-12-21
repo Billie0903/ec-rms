@@ -11,7 +11,7 @@ final class App
             $req = Request::fromGlobals();
             $res = Routes::build()->dispatch($req);
             // Housekeeping after a normal answer: remove photo updates past their retention time.
-            if (Config::get('db')['user'] !== '' && Config::get('jwt_secret') !== '') self::afterResponse([Services\Photos::class, 'purgeExpiredIfDue']);
+            if (Config::get('db')['user'] !== '' && Config::get('jwt_secret') !== '') { self::afterResponse([Services\Photos::class, 'purgeExpiredIfDue']); self::afterResponse([Services\Stock::class, 'sweepIfDue']); }
         } catch (\Throwable $e) {
             $res = Res::error(self::toApiError($e));
         }

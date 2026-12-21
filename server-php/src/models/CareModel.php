@@ -10,39 +10,47 @@ use App\Util;
 final class CareModel
 {
     // ---------- Medications ----------
-    private const MED = 'SELECT id, resident_id AS residentId, name, dosage, route, times_of_day AS timesOfDay, instructions,
-                    start_date AS startDate, end_date AS endDate, prescribed_by AS prescribedBy, active
-               FROM medications';
+    private const MED = "SELECT m.id, m.resident_id AS residentId, m.name, m.dosage, m.route, m.times_of_day AS timesOfDay, m.instructions,
+                    m.start_date AS startDate, m.end_date AS endDate, m.prescribed_by AS prescribedBy, m.active,
+                    m.item_id AS itemId, m.dose_qty AS doseQty, i.unit AS itemUnit,
+                    IF(i.id IS NULL, NULL, CONCAT(i.name, IF(i.strength IS NULL, '', CONCAT(' ', i.strength)), ' (', i.unit, ')')) AS itemLabel
+               FROM medications m LEFT JOIN stock_items i ON i.id = m.item_id";
 
     public static function med(?array $m): ?array
     {
         if (!$m) return null;
         $m['active'] = (bool) $m['active'];
+        $m['doseQty'] = $m['doseQty'] === null ? null : (float) $m['doseQty'];
         $m['timesOfDay'] = is_string($m['timesOfDay']) ? json_decode($m['timesOfDay'], true) : $m['timesOfDay'];
         return $m;
     }
 
     public static function listMedications(int $residentId, bool $includeStopped): array
     {
-        return array_map([self::class, 'med'], Db::query(self::MED . ' WHERE resident_id = ? ' . ($includeStopped ? '' : 'AND active = 1') . ' ORDER BY active DESC, name', [$residentId]));
+        return array_map([self::class, 'med'], Db::query(self::MED . ' WHERE m.resident_id = ? ' . ($includeStopped ? '' : 'AND m.active = 1') . ' ORDER BY m.active DESC, m.name', [$residentId]));
     }
 
     public static function findMedication(int $id): ?array
     {
-        return self::med(Db::one(self::MED . ' WHERE id = ?', [$id]));
+        return self::med(Db::one(self::MED . ' WHERE m.id = ?', [$id]));
     }
 
     public static function createMedication(int $residentId, array $m): int
     {
-        return Db::insert('INSERT INTO medications (resident_id, name, dosage, route, times_of_day, instructions, start_date, end_date, prescribed_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$residentId, $m['name'], $m['dosage'], $m['route'], json_encode($m['timesOfDay']), $m['instructions'] ?? null, $m['startDate'], $m['endDate'] ?? null, $m['prescribedBy'] ?? null]);
+        return Db::insert('INSERT INTO medications (resident_id, name, dosage, route, times_of_day, instructions, start_date, end_date, prescribed_by, item_id, dose_qty)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$residentId, $m['name'], $m['dosage'], $m['route'], json_encode($m['timesOfDay']), $m['instructions'] ?? null, $m['startDate'], $m['endDate'] ?? null, $m['prescribedBy'] ?? null,
+             $m['itemId'] ?? null, ($m['itemId'] ?? null) ? ($m['doseQty'] ?? null) : null]);
     }
 
     public static function updateMedication(int $id, array $m): void
     {
         Db::exec('UPDATE medications SET name = ?, dosage = ?, route = ?, times_of_day = ?, instructions = ?, start_date = ?, end_date = ?, prescribed_by = ? WHERE id = ?',
             [$m['name'], $m['dosage'], $m['route'], json_encode($m['timesOfDay']), $m['instructions'] ?? null, $m['startDate'], $m['endDate'] ?? null, $m['prescribedBy'] ?? null, $id]);
+        // The stock link changes only when the form sends it (the Node client and Excel import do not).
+        if (array_key_exists('itemId', $m)) {
+            Db::exec('UPDATE medications SET item_id = ?, dose_qty = ? WHERE id = ?', [$m['itemId'], $m['itemId'] ? ($m['doseQty'] ?? null) : null, $id]);
+        }
     }
 
     public static function stopMedication(int $id): void

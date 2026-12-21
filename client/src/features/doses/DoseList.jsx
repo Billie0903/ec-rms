@@ -72,7 +72,12 @@ function DoseRow({ dose, date, canRecord, showResident, late, onChange }) {
             <span className="muted"> · {dose.bedCode || 'Chưa xếp giường'}</span>
           </div>
         )}
-        <div><strong>{dose.name}</strong> · {dose.dosage} <span className="muted">({ROUTE[dose.route]})</span></div>
+        <div>
+          <strong>{dose.name}</strong> · {dose.dosage} <span className="muted">({ROUTE[dose.route]})</span>
+          {dose.stockDaysLeft != null && dose.stockDaysLeft <= 3 && (
+            <span className="stock-warn" title="Thuốc của người này trong kho sắp hết">{dose.stockDaysLeft < 1 ? 'Kho: hết hôm nay' : `Kho: còn ~${Math.floor(dose.stockDaysLeft)} ngày`}</span>
+          )}
+        </div>
         {dose.instructions && <div className="small muted">{dose.instructions}</div>}
         {r && !editing && (
           <div className="small dose-record">

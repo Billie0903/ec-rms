@@ -11,7 +11,8 @@ final class RoomModel
 {
     // ---------- Settings ----------
 
-    private const SETTING_KEYS = ['maxRooms' => 'max_rooms', 'licensedCapacity' => 'licensed_capacity', 'bedHoldsEnabled' => 'bed_holds_enabled', 'nurseTarget' => 'nurse_target', 'photoRetentionDays' => 'photo_retention_days'];
+    private const SETTING_KEYS = ['maxRooms' => 'max_rooms', 'licensedCapacity' => 'licensed_capacity', 'bedHoldsEnabled' => 'bed_holds_enabled', 'nurseTarget' => 'nurse_target', 'photoRetentionDays' => 'photo_retention_days',
+        'restockDays' => 'restock_days', 'restockCallHours' => 'restock_call_hours', 'expiryWarnDays' => 'expiry_warn_days'];
 
     public static function getSettings(): array
     {
@@ -24,6 +25,11 @@ final class RoomModel
             'nurseTarget' => Util::num($byKey['nurse_target'] ?? 8),
             // Photo updates for families are deleted this many days after they were posted.
             'photoRetentionDays' => Util::num($byKey['photo_retention_days'] ?? 7),
+            // Stock: "running low" below this many days, nurse calls the family after this many hours unread,
+            // batches flagged this many days before they expire.
+            'restockDays' => Util::num($byKey['restock_days'] ?? 7),
+            'restockCallHours' => Util::num($byKey['restock_call_hours'] ?? 24),
+            'expiryWarnDays' => Util::num($byKey['expiry_warn_days'] ?? 30),
         ];
     }
 
@@ -47,7 +53,7 @@ final class RoomModel
         $rooms = Db::query('SELECT ' . self::ROOM_COLUMNS . ' FROM rooms rm ORDER BY rm.zone IS NULL, rm.zone, rm.floor, rm.code');
         $beds = Db::query(
             "SELECT b.id, b.room_id AS roomId, b.position, b.code, b.status, b.note,
-                    r.id AS residentId, r.full_name AS residentName, r.gender AS residentGender,
+                    r.id AS residentId, r.full_name AS residentName, r.resident_code AS residentCode, r.gender AS residentGender,
                     r.status AS residentStatus, " . Util::residentPhotoUrlSql() . " AS residentPhotoUrl, ba.start_at AS since
                FROM beds b
                LEFT JOIN bed_assignments ba ON ba.current_bed = b.id
@@ -58,7 +64,7 @@ final class RoomModel
         foreach ($beds as $b) {
             $byRoom[$b['roomId']][] = [
                 'id' => $b['id'], 'position' => $b['position'], 'code' => $b['code'], 'status' => $b['status'], 'note' => $b['note'],
-                'occupant' => $b['residentId'] ? ['id' => $b['residentId'], 'fullName' => $b['residentName'], 'gender' => $b['residentGender'],
+                'occupant' => $b['residentId'] ? ['id' => $b['residentId'], 'fullName' => $b['residentName'], 'code' => $b['residentCode'], 'gender' => $b['residentGender'],
                     'status' => $b['residentStatus'], 'photoUrl' => $b['residentPhotoUrl'], 'since' => $b['since']] : null,
             ];
         }

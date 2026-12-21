@@ -325,3 +325,6 @@ textarea.input { resize: vertical; min-height: 80px; }
 .picker-note { padding: 0.5rem 0.75rem; color: var(--muted); font-size: 0.875rem; }
 .picker-chosen { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--primary-soft); }
 .picker-chosen > div { flex: 1; }
+.nav-badge { display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: var(--danger); color: #fff; font-size: 0.72rem; font-weight: 700; text-align: center; line-height: 1.3rem; vertical-align: 1px; }
+.stock-warn { display: inline-block; margin-left: 0.35rem; color: #8a5300; background: #fff4e0; border-radius: 999px; padding: 0 0.5rem; font-size: 0.78rem; font-weight: 600; }
+.stock-link { margin-top: 0.25rem; }

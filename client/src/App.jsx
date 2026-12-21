@@ -23,6 +23,7 @@ import AssignmentsPage from './features/assignments/AssignmentsPage.jsx';
 import DosesPage from './features/doses/DosesPage.jsx';
 import CareLogPage from './features/carelog/CareLogPage.jsx';
 import DataPage from './features/data/DataPage.jsx';
+import StockPage from './features/stock/StockPage.jsx';
 
 export default function App() {
   return (
@@ -59,6 +60,10 @@ export default function App() {
 
               <Route element={<RequireAuth permission="carelog.read_own" />}>
                 <Route path="/care-log" element={<CareLogPage />} />
+              </Route>
+
+              <Route element={<RequireAuth permission="stock.read" />}>
+                <Route path="/stock" element={<StockPage />} />
               </Route>
 
               <Route element={<RequireAuth permission="data.export" />}>

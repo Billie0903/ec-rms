@@ -3,7 +3,7 @@ import { ApiError, api } from './client.js';
 const qs = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
 
 /** Download a generated file; API errors come back as JSON and are thrown like other calls. */
-async function download(path) {
+export async function download(path) {
   let res;
   try {
     res = await fetch(`/api${path}`, { credentials: 'include' });

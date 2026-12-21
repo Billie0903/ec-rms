@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { careApi } from '../../api/care.js';
 import { useFetch } from '../../hooks/useFetch.js';
 import { useInlineForm } from '../../hooks/useInlineForm.js';
@@ -10,15 +10,32 @@ import { validateMedication } from '../../validation/care.js';
 import { errorMessage } from '../../utils/messages.js';
 import { dosesApi } from '../../api/doses.js';
 import DoseList from '../doses/DoseList.jsx';
+import { stockApi } from '../../api/stock.js';
+import { useAuth } from '../../hooks/useAuth.jsx';
+import { can } from '../../utils/permissions.js';
+import { SearchPicker } from '../stock/SearchPicker.jsx';
 
 const TODAY = new Date().toISOString().slice(0, 10);
-const BLANK = { name: '', dosage: '', route: 'oral', timesOfDay: ['08:00'], instructions: '', startDate: TODAY, endDate: '', prescribedBy: '' };
+const BLANK = { name: '', dosage: '', route: 'oral', timesOfDay: ['08:00'], instructions: '', startDate: TODAY, endDate: '', prescribedBy: '', itemId: '', doseQty: '' };
 
 export default function MedicationsTab({ residentId, readOnly, showDoses, canRecordDoses }) {
   const toast = useToast();
   const [showStopped, setShowStopped] = useState(false);
   const { data, loading, error, reload } = useFetch(() => careApi.listMedications(residentId, showStopped), [residentId, showStopped]);
-  const f = useInlineForm(BLANK, validateMedication);
+  const { user } = useAuth();
+  const linkStock = can(user, 'stock.read');
+  const f = useInlineForm(BLANK, (form) => {
+    const e = validateMedication(form);
+    if (form.itemId && !(Number(form.doseQty) > 0)) e.doseQty = 'Nhập lượng mỗi liều, ví dụ 1 hoặc 0.5.';
+    return e;
+  });
+  const [stockItems, setStockItems] = useState(null);
+  useEffect(() => {
+    if (linkStock && f.editing !== null && !stockItems) stockApi.items().then((rows) => setStockItems(rows.filter((i) => i.kind === 'medicine'))).catch(() => setStockItems([]));
+  }, [linkStock, f.editing, stockItems]);
+  const toBody = ({ itemId, doseQty, ...rest }) => (linkStock ? { ...rest, itemId: itemId ? Number(itemId) : null, doseQty: itemId ? Number(doseQty) : null } : rest);
+  const toForm = (x) => ({ ...x, instructions: x.instructions ?? '', endDate: x.endDate ?? '', prescribedBy: x.prescribedBy ?? '', itemId: x.itemId ? String(x.itemId) : '', doseQty: x.doseQty ?? '' });
+  const chosenItem = stockItems?.find((i) => String(i.id) === f.form.itemId);
 
   const setTime = (i, v) => f.setForm((x) => ({ ...x, timesOfDay: x.timesOfDay.map((t, j) => (j === i ? v : t)) }));
 
@@ -41,7 +58,7 @@ export default function MedicationsTab({ residentId, readOnly, showDoses, canRec
 
       {f.editing !== null && (
         <form className="inline-form" noValidate onSubmit={async (e) => {
-          const ok = await f.submit(e, (body, id) => (id === 'new' ? careApi.createMedication(residentId, body) : careApi.updateMedication(id, body)));
+          const ok = await f.submit(e, (form, id) => (id === 'new' ? careApi.createMedication(residentId, toBody(form)) : careApi.updateMedication(id, toBody(form))));
           if (ok) { toast('Đã lưu thuốc.'); reload(); }
         }}>
           <Alert>{f.formError}</Alert>
@@ -70,6 +87,14 @@ export default function MedicationsTab({ residentId, readOnly, showDoses, canRec
             {f.errors.timesOfDay && <small className="field-error">{f.errors.timesOfDay}</small>}
           </div>
           <FormField as="textarea" label="Hướng dẫn" placeholder="VD: Uống sau ăn" {...f.field('instructions')} />
+          {linkStock && (
+            <div className="grid-2 stock-link">
+              <SearchPicker label="Lấy từ kho (mặt hàng)" items={(stockItems ?? []).map((i) => ({ id: i.id, text: i.label, sub: i.categoryName }))}
+                value={f.form.itemId} onChange={(v) => f.setForm((x) => ({ ...x, itemId: v }))} placeholder="Gõ tên thuốc trong kho…"
+                hint="Khi ghi “Đã cho uống”, kho tự trừ và báo khi còn ít. Bỏ trống nếu không theo dõi." />
+              {f.form.itemId && <FormField label={`Mỗi liều dùng${chosenItem ? ` (${chosenItem.unit})` : ''}`} type="number" min="0" step="any" required hint="Ví dụ 1 viên, 0.5 viên, 5 ml." {...f.field('doseQty')} />}
+            </div>
+          )}
           <div className="actions">
             <button type="button" className="btn btn-secondary" onClick={f.close}>Hủy</button>
             <button className="btn btn-primary" disabled={f.busy}>{f.busy ? 'Đang lưu…' : 'Lưu'}</button>
@@ -88,13 +113,14 @@ export default function MedicationsTab({ residentId, readOnly, showDoses, canRec
                 {!m.active && <span className="pill pill-gray"> Đã ngưng</span>}
                 <div className="time-pills">{m.timesOfDay.map((t) => <span key={t} className="pill pill-green">{t}</span>)}</div>
                 {m.instructions && <div className="small">{m.instructions}</div>}
+                {linkStock && m.itemId && <div className="muted small">Kho: {m.itemLabel} · {m.doseQty} {m.itemUnit}/liều</div>}
                 <div className="muted small">
                   Từ {formatDate(m.startDate)}{m.endDate && ` đến ${formatDate(m.endDate)}`}{m.prescribedBy && ` · ${m.prescribedBy}`}
                 </div>
               </div>
               {!readOnly && m.active && (
                 <div className="row-actions">
-                  <button className="btn btn-link" onClick={() => f.open(m, (x) => ({ ...x, instructions: x.instructions ?? '', endDate: x.endDate ?? '', prescribedBy: x.prescribedBy ?? '' }))}>Sửa</button>
+                  <button className="btn btn-link" onClick={() => f.open(m, toForm)}>Sửa</button>
                   <button className="btn btn-link danger" onClick={() => stop(m)}>Ngưng</button>
                 </div>
               )}

@@ -31,6 +31,16 @@ both servers have; these exist only in PHP:
   what it needs. `/auth/me` sends each user's `permissions` so the client hides buttons.
 - Office creates and manages staff and family accounts (`users.manage_staff`) but never
   Admin accounts.
+- Medicine and supplies stock "Kho thuốc & vật tư", `/api/stock/...` (migration 013):
+  categories and items (pharmacist, head nurse, Admin), batches with source (family or
+  center), price, lot, expiry and opening date, and a movement ledger. Office, nurses and the
+  pharmacist record what comes in. A medicine linked to an item (`medications.item_id`,
+  `dose_qty`) is taken from stock when a dose is recorded as given (the resident's own stock
+  first, then the center's, soonest expiry first, never expired) and put back if the dose is
+  corrected. Under `restockDays` (default 7) of medicine left, a restock request opens and the
+  family gets an in-app message; if nobody reads it within `restockCallHours` (default 24) the
+  nurse phones and records the call. Center stock uses each item's minimum. Settings are saved
+  with the room settings (Admin). An hourly check runs after API answers (no cron).
 
 ## Folders
 

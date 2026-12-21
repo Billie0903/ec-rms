@@ -91,6 +91,15 @@ final class Notifications
         });
     }
 
+    /**
+     * Medicine or supplies running low. Title and email say nothing about the medicine; the body,
+     * shown only inside the app to relatives with full access, names it.
+     */
+    public static function restockNeeded(int $residentId, string $what, string $body): ?array
+    {
+        return self::automatic(fn () => self::notify($residentId, 'update', "Cần bổ sung {$what} cho " . self::residentLabel($residentId), $body, 'full'));
+    }
+
     /** A message staff write to a resident's family ("Thông báo cho gia đình"). */
     public static function send(int $residentId, array $d, array $actor, string $ip): array
     {
