@@ -11,14 +11,33 @@ use App\Permissions;
 /** Staff and relative accounts (Admin screen). */
 final class Users
 {
-    public static function list(array $q): array
+    /** Office sees every account except Admins; Admins see all. */
+    public static function list(array $q, ?array $actor = null): array
     {
-        return UserModel::list($q);
+        $rows = UserModel::list($q);
+        if ($actor && self::limited($actor)) $rows = array_values(array_filter($rows, fn ($u) => $u['role'] !== 'admin'));
+        return $rows;
+    }
+
+    /** True for someone who manages accounts without users.manage (Office): Admin accounts are out of reach. */
+    private static function limited(array $actor): bool
+    {
+        return !Permissions::can($actor['role'], 'users.manage');
+    }
+
+    /** Office may not touch an Admin account, nor make anyone an Admin. */
+    private static function assertReach(array $actor, ?array $target, ?string $newRole = null): void
+    {
+        if (!self::limited($actor)) return;
+        if (($target && $target['role'] === 'admin') || $newRole === 'admin') {
+            throw ApiError::forbidden('Only an Admin can create or change Admin accounts.');
+        }
     }
 
     /** Create any account (staff or relative) and issue an activation link. */
     public static function create(array $d, array $actor, string $ip): array
     {
+        self::assertReach($actor, null, $d['role']);
         [$user, $link] = Db::transaction(function () use ($d, $actor, $ip) {
             $id = UserModel::create($d);
             $u = UserModel::findById($id);
@@ -34,6 +53,7 @@ final class Users
         return Db::transaction(function () use ($id, $d, $actor, $ip) {
             $before = UserModel::findById($id) ?? throw ApiError::notFound('User not found.');
             $actorId = (int) $actor['id'];
+            self::assertReach($actor, $before, $d['role'] ?? null);
 
             if ($before['is_owner'] && $actorId !== (int) $before['id']) throw ApiError::forbidden('The Owner account can only be changed by the Owner.');
             if ($before['is_owner'] && ((!empty($d['role']) && $d['role'] !== 'admin') || ($d['status'] ?? null) === 'disabled')) {
@@ -88,6 +108,7 @@ final class Users
     {
         [$user, $link] = Db::transaction(function () use ($id, $actor, $ip) {
             $u = UserModel::findById($id) ?? throw ApiError::notFound('User not found.');
+            self::assertReach($actor, $u);
             if ($u['status'] !== 'invited') throw ApiError::conflict('This account is already activated.');
             $l = Invites::create($u, (int) $actor['id']);
             Audit::record((int) $actor['id'], 'user.resend_invite', 'user', $id, ip: $ip);
@@ -104,6 +125,7 @@ final class Users
     {
         return Db::transaction(function () use ($id, $actor, $ip, $onlyRelatives) {
             $u = UserModel::findById($id) ?? throw ApiError::notFound('User not found.');
+            self::assertReach($actor, $u);
             if ($onlyRelatives && $u['role'] !== 'relative') throw ApiError::forbidden('Office can only do this for relative accounts.');
             if ($u['is_owner'] && (int) $actor['id'] !== (int) $u['id']) throw ApiError::forbidden('Only the Owner can reset the Owner account. Use the setup token in config.php (see server-php/README.md).');
             if ($u['status'] === 'invited') throw ApiError::conflict('This account is not activated yet. Send the activation link again instead.');

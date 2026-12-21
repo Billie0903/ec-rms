@@ -51,7 +51,8 @@ check('jwt round trip', (\App\Auth::decode($t)['sub'] ?? null) === 5);
 check('jwt tampered', \App\Auth::decode($t . 'x') === null);
 check('jwt expired', \App\Auth::decode(\App\Auth::encode(['sub' => 5, 'role' => 'nurse', 'iat' => time() - 100, 'exp' => time() - 10])) === null);
 
-// Permissions table
+// Permissions table (defaults: no board changes)
+\App\Permissions::setOverrides([]);
 check('nurse cannot manage users', !\App\Permissions::can('nurse', 'users.manage'));
 check('admin can archive', \App\Permissions::can('admin', 'residents.archive'));
 check('relative reads family view', \App\Permissions::can('relative', 'family.read'));
@@ -59,6 +60,23 @@ check('relative reads family view', \App\Permissions::can('relative', 'family.re
 check('pharmacist sees everyone\'s work log', \App\Permissions::can('pharmacist', 'carelog.read_all'));
 check('nurse sees only own work log', !\App\Permissions::can('nurse', 'carelog.read_all') && \App\Permissions::can('nurse', 'carelog.read_own'));
 check('office cannot export', !\App\Permissions::can('office', 'data.export'));
+check('office manages staff accounts, not all', \App\Permissions::can('office', 'users.manage_staff') && !\App\Permissions::can('office', 'users.manage'));
+
+// The board
+$catalogKeys = array_merge(...array_map(fn ($g) => array_column($g['items'], 'key'), \App\Permissions::CATALOG));
+check('board lists every permission once', count($catalogKeys) === count(array_unique($catalogKeys)) && !array_diff(array_keys(\App\Permissions::TABLE), $catalogKeys) && !array_diff($catalogKeys, array_keys(\App\Permissions::TABLE)));
+check('board needs are real permissions', !array_diff(array_merge(...array_values(\App\Permissions::needs())), array_keys(\App\Permissions::TABLE)));
+$nurse = array_combine(array_keys(\App\Permissions::TABLE), array_map(fn ($p) => \App\Permissions::can('nurse', $p), array_keys(\App\Permissions::TABLE)));
+$on = \App\Permissions::applySwitch($nurse, 'data.import', true);
+check('switching on brings what it needs', $on['data.import'] && $on['data.export'] && $on['residents.write']);
+$off = \App\Permissions::applySwitch($nurse, 'medications.read', false);
+check('switching off drops what depends on it', !$off['medications.read'] && !$off['doses.read'] && !$off['doses.record'] && $off['care.read']);
+check('admins and relatives are locked', !\App\Permissions::editable('admin', 'audit.read') && !\App\Permissions::editable('relative', 'family.read'));
+check('the board itself is locked', !\App\Permissions::editable('office', 'permissions.manage') && !\App\Permissions::editable('office', 'users.manage'));
+\App\Permissions::setOverrides(['nurse' => ['audit.read' => true], 'office' => ['relatives.write' => false]]);
+check('board change applies', \App\Permissions::can('nurse', 'audit.read') && !\App\Permissions::can('office', 'relatives.write'));
+check('forRole lists what the role holds', in_array('audit.read', \App\Permissions::forRole('nurse'), true) && !in_array('users.manage', \App\Permissions::forRole('nurse'), true));
+\App\Permissions::setOverrides([]);
 
 // Spreadsheets: what we write we can read back (text, numbers, dates, date-times, accents)
 $book = \App\Xlsx::read(\App\Xlsx::build([['name' => 'Thuốc', 'columns' => [['header' => 'Tên'], ['header' => 'Ngày', 'type' => 'date'], ['header' => 'Lúc', 'type' => 'datetime'], ['header' => 'Số', 'type' => 'number']],

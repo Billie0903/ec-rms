@@ -313,3 +313,15 @@ textarea.input { resize: vertical; min-height: 80px; }
 .photo-timeline-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
 .photo-viewer .btn { margin-top: 0.75rem; }
 .table-scroll { overflow-x: auto; }
+
+/* ---- Search-and-pick box (e.g. an existing relative account) ---- */
+.picker { position: relative; }
+.picker-list {
+  position: absolute; top: calc(100% - 1.4rem); left: 0; right: 0; z-index: 20; margin: 0; padding: 0.25rem 0; list-style: none;
+  max-height: 320px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow);
+}
+.picker-list li[role='option'] { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0.75rem; cursor: pointer; }
+.picker-list li.active { background: var(--primary-soft); }
+.picker-note { padding: 0.5rem 0.75rem; color: var(--muted); font-size: 0.875rem; }
+.picker-chosen { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--primary-soft); }
+.picker-chosen > div { flex: 1; }

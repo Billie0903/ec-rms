@@ -16,11 +16,16 @@ import { ACCOUNT_STATUS, formatDate, options } from '../../utils/labels.js';
 import { OWNER_LABEL, ROLE_LABELS, errorMessage } from '../../utils/messages.js';
 import { validatePerson } from '../../validation/admin.js';
 import { normalizePhone } from '../../validation/contact.js';
+import { can } from '../../utils/permissions.js';
 
 const STATUS_TONE = { invited: 'pending', active: 'approved', disabled: 'rejected' };
 
+/** Role choices: Office (no users.manage) cannot create or make Admins. */
+const roleOptions = (full) => options(ROLE_LABELS).filter((o) => full || o.value !== 'admin');
+
 export default function UsersPage() {
   const { user: me } = useAuth();
+  const full = can(me, 'users.manage'); // false for Office: no Admin accounts
   const toast = useToast();
   const [role, setRole] = useState('');
   const [q, setQ] = useState('');
@@ -53,11 +58,11 @@ export default function UsersPage() {
         <input className="input search" type="search" placeholder="Tìm theo tên, email, số điện thoại…" aria-label="Tìm kiếm" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input" aria-label="Lọc theo vai trò" value={role} onChange={(e) => setRole(e.target.value)}>
           <option value="">Mọi vai trò</option>
-          {options(ROLE_LABELS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {roleOptions(full).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
 
-      {data && data.filter((u) => u.role === 'admin' && u.status === 'active').length < 2 && (
+      {full && data && data.filter((u) => u.role === 'admin' && u.status === 'active').length < 2 && (
         <Alert type="info">
           Chỉ có 1 quản trị viên đang hoạt động. Hãy kích hoạt tài khoản quản trị viên dự phòng để không bị gián đoạn khi bạn vắng mặt.
         </Alert>
@@ -82,7 +87,7 @@ export default function UsersPage() {
                 <td data-label="">
                   <div className="row-actions">
                     {(!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setEditing(u)}>Sửa</button>}
-                    {(!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setPhotoFor(u)}>Ảnh</button>}
+                    {full && (!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setPhotoFor(u)}>Ảnh</button>}
                     {u.status === 'invited' && <button className="btn btn-link" onClick={() => resend(u)}>Gửi lại link</button>}
                     {u.status === 'active' && (!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => resetLink(u)}>Đặt lại mật khẩu</button>}
                   </div>
@@ -93,9 +98,9 @@ export default function UsersPage() {
         </table>
       )}
 
-      <CreateUserModal open={creating} onClose={() => setCreating(false)}
+      <CreateUserModal full={full} open={creating} onClose={() => setCreating(false)}
         onCreated={(res) => { setCreating(false); setInviteResult({ ...res, name: res.user.full_name }); reload(); }} />
-      <EditUserModal user={editing} isSelf={editing?.id === me.id} onClose={() => setEditing(null)}
+      <EditUserModal full={full} user={editing} isSelf={editing?.id === me.id} onClose={() => setEditing(null)}
         onSaved={() => { setEditing(null); toast('Đã cập nhật tài khoản.'); reload(); }} />
       <AccountPhotoModal open={Boolean(photoFor)} target={photoFor} onClose={() => setPhotoFor(null)} onSaved={reload} />
       <Modal open={Boolean(inviteResult)} title={`Đường dẫn kích hoạt cho ${inviteResult?.name ?? ''}`} onClose={() => setInviteResult(null)}>
@@ -110,7 +115,7 @@ export default function UsersPage() {
   );
 }
 
-function CreateUserModal({ open, onClose, onCreated }) {
+function CreateUserModal({ full, open, onClose, onCreated }) {
   const blank = { fullName: '', email: '', phone: '', role: '' };
   const [form, setForm] = useState(blank);
   const [errors, setErrors] = useState({});
@@ -141,7 +146,8 @@ function CreateUserModal({ open, onClose, onCreated }) {
         <p className="muted small">Người dùng đăng nhập bằng email hoặc số điện thoại, và nhận đường dẫn để tự đặt mật khẩu. Người thân cần số điện thoại; email là tùy chọn (dùng để tự lấy lại mật khẩu). Để liên kết người thân với người cao tuổi, hãy dùng tab “Người thân” trong hồ sơ.</p>
         <Alert>{formError}</Alert>
         <FormField label="Họ và tên" required {...field('fullName')} />
-        <FormField as="select" label="Vai trò" required placeholder="Chọn…" options={options(ROLE_LABELS)} {...field('role')} />
+        <FormField as="select" label="Vai trò" required placeholder="Chọn…" options={roleOptions(full)} {...field('role')}
+          hint={full ? undefined : 'Chỉ Quản trị viên mới tạo được tài khoản Quản trị viên.'} />
         <FormField type="tel" label="Số điện thoại" required={form.role === 'relative'} placeholder="VD: 0912 345 678" {...field('phone')} />
         <FormField type="email" label="Email" hint="Tùy chọn với người thân. Có email thì tự lấy lại được mật khẩu." {...field('email')} />
         <div className="actions">
@@ -153,7 +159,7 @@ function CreateUserModal({ open, onClose, onCreated }) {
   );
 }
 
-function EditUserModal({ user, isSelf, onClose, onSaved }) {
+function EditUserModal({ full, user, isSelf, onClose, onSaved }) {
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -193,7 +199,7 @@ function EditUserModal({ user, isSelf, onClose, onSaved }) {
           <FormField type="email" label="Email" value={current.email} onChange={set('email')} error={errors.email}
             hint="Email và số điện thoại đều dùng để đăng nhập. Mọi thay đổi được ghi vào nhật ký." />
           {!user.is_owner && (
-            <FormField as="select" label="Vai trò" options={options(ROLE_LABELS)} value={current.role} onChange={set('role')}
+            <FormField as="select" label="Vai trò" options={roleOptions(full)} value={current.role} onChange={set('role')}
               hint={current.role === 'admin' && user.role !== 'admin' ? 'Người này sẽ có toàn quyền quản trị.' : undefined} />
           )}
           {user.status !== 'invited' && !isSelf && !user.is_owner && (

@@ -7,7 +7,7 @@ USE ec_rms;
 SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS ai_summaries, family_calls, notification_recipients, notifications, medication_administrations, bed_assignments, beds, rooms, settings, photo_updates, audit_logs, deletion_requests,
+DROP TABLE IF EXISTS ai_summaries, family_calls, notification_recipients, notifications, medication_administrations, bed_assignments, beds, rooms, role_permissions, settings, photo_updates, audit_logs, deletion_requests,
   weekly_summaries, schedules, care_notes, vital_signs, medications, health_conditions, allergies,
   resident_relatives, residents, account_invites, users;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -92,6 +92,17 @@ CREATE TABLE settings (
   updated_by   INT UNSIGNED NULL,
   updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_settings_user FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Changes made on the "Phân quyền" board (PHP app): differences from the default permissions per role.
+CREATE TABLE role_permissions (
+  role        VARCHAR(20)  NOT NULL,
+  permission  VARCHAR(50)  NOT NULL,
+  allowed     TINYINT(1)   NOT NULL,
+  updated_by  INT UNSIGNED NULL,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (role, permission),
+  CONSTRAINT fk_role_permissions_user FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE rooms (

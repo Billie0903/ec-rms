@@ -1,6 +1,7 @@
 /**
- * Mirror of server/src/config/permissions.js, used only to show or hide buttons and tabs.
- * The server checks every request itself; keep both files in sync.
+ * Default permissions, used only to show or hide buttons and tabs. The server checks every request itself.
+ * The PHP server sends each user's real permissions (after changes on the "Phân quyền" board) with
+ * /auth/me as user.permissions; can() uses those when present and this table otherwise.
  *
  * Roles:
  *   admin       full control; the first Admin is the locked Owner (users.is_owner)
@@ -47,7 +48,9 @@ export const PERMISSIONS = {
   'calls.log': STAFF_ROLES,
   'family.notify': ['admin', 'office', 'head_nurse'],
   'users.manage': ['admin'],
+  'users.manage_staff': ['admin', 'office'],
   'audit.read': ['admin'],
+  'permissions.manage': ['admin'],
   // Care log: everyone's (admin, head nurse, pharmacist) or only your own.
   'carelog.read_all': ['admin', 'head_nurse', 'pharmacist'],
   'carelog.read_own': CLINICAL_ROLES,
@@ -57,7 +60,54 @@ export const PERMISSIONS = {
   'family.read': ['relative'],
 };
 
-/** can(user, 'medications.write'): true when the signed-in user's role holds the permission. */
+/** Names on the "Phân quyền" board (from server-php Permissions::CATALOG), for the activity log. */
+export const PERMISSION_LABELS = {
+  'residents.read': 'Xem danh sách và hồ sơ',
+  'residents.write': 'Thêm và sửa hồ sơ',
+  'archive.request': 'Gửi yêu cầu lưu trữ hồ sơ',
+  'residents.archive': 'Duyệt lưu trữ / khôi phục hồ sơ',
+  'allergies.read': 'Xem dị ứng',
+  'allergies.write': 'Sửa dị ứng',
+  'conditions.read': 'Xem bệnh lý',
+  'conditions.write': 'Sửa bệnh lý',
+  'medications.read': 'Xem thuốc',
+  'medications.write': 'Kê và sửa thuốc',
+  'doses.read': 'Xem thuốc hôm nay',
+  'doses.record': 'Ghi đã cho uống thuốc',
+  'care.read': 'Xem chỉ số, ghi chú, lịch',
+  'care.write': 'Ghi chỉ số, ghi chú, lịch',
+  'care.delete': 'Xóa ghi chép của người khác',
+  'photos.read': 'Xem ảnh gửi gia đình',
+  'photos.write': 'Đăng ảnh gửi gia đình',
+  'summaries.read': 'Xem tóm tắt tuần',
+  'summaries.write': 'Viết tóm tắt tuần',
+  'rooms.read': 'Xem phòng và giường',
+  'rooms.manage': 'Thêm và sửa phòng, giường, cài đặt',
+  'placement.write': 'Xếp và chuyển giường',
+  'assignments.manage': 'Phân công điều dưỡng',
+  'relatives.read': 'Xem người thân được liên kết',
+  'relatives.write': 'Liên kết người thân, tạo tài khoản gia đình, gửi link đặt lại mật khẩu cho người thân',
+  'calls.read': 'Xem nhật ký gọi gia đình',
+  'calls.log': 'Ghi cuộc gọi gia đình',
+  'family.notify': 'Gửi thông báo cho gia đình',
+  'users.manage_staff': 'Tạo, sửa, khóa tài khoản và gửi link đặt lại mật khẩu (trừ Quản trị viên)',
+  'users.manage': 'Quản lý mọi tài khoản, kể cả Quản trị viên',
+  'permissions.manage': 'Mở bảng phân quyền này',
+  'carelog.read_own': 'Xem nhật ký công việc của mình',
+  'carelog.read_all': 'Xem nhật ký công việc của mọi người',
+  'audit.read': 'Xem nhật ký hoạt động (lịch sử thay đổi)',
+  'data.export': 'Xuất Excel (có dữ liệu sức khỏe)',
+  'data.import': 'Nhập Excel (tạo hồ sơ, dị ứng, thuốc)',
+  'family.read': 'Trang “Người thân của tôi”',
+};
+
+/**
+ * can(user, 'medications.write'): true when the signed-in user holds the permission.
+ * An array means any one of them: can(user, ['users.manage', 'users.manage_staff']).
+ */
 export function can(user, permission) {
-  return Boolean(user && PERMISSIONS[permission]?.includes(user.role));
+  if (!user) return false;
+  if (Array.isArray(permission)) return permission.some((p) => can(user, p));
+  if (Array.isArray(user.permissions)) return user.permissions.includes(permission);
+  return Boolean(PERMISSIONS[permission]?.includes(user.role));
 }

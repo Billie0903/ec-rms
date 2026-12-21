@@ -24,6 +24,13 @@ both servers have; these exist only in PHP:
   `GET /api/import/template`, `POST /api/import/preview` (file) and `POST /api/import/commit`
   (token). Admin and head nurse. `src/lib/Xlsx.php` reads and writes .xlsx with zlib and
   SimpleXML only (no zip or intl extension needed).
+- Permission board "Phân quyền", `GET/PUT /api/permissions`, `POST /api/permissions/reset`
+  (Admins): one switch per role and action. Defaults are `Permissions::TABLE`; changes are
+  stored in `role_permissions` (migration 012) and written to the audit log. Admins always
+  keep everything, relatives only the family portal; switching an action on also switches on
+  what it needs. `/auth/me` sends each user's `permissions` so the client hides buttons.
+- Office creates and manages staff and family accounts (`users.manage_staff`) but never
+  Admin accounts.
 
 ## Folders
 

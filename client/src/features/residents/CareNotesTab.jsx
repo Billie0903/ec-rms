@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { careApi } from '../../api/care.js';
 import { useAuth } from '../../hooks/useAuth.jsx';
+import { can } from '../../utils/permissions.js';
 import { useFetch } from '../../hooks/useFetch.js';
 import { useInlineForm } from '../../hooks/useInlineForm.js';
 import { useToast } from '../../hooks/useToast.jsx';
@@ -73,7 +74,7 @@ export default function CareNotesTab({ residentId, readOnly }) {
               {canEdit(n) && (
                 <div className="row-actions">
                   <button className="btn btn-link" onClick={() => f.open(n, (x) => ({ category: x.category, note: x.note, visibleToFamily: x.visibleToFamily }))}>Sửa</button>
-                  {user.role === 'admin' && <button className="btn btn-link danger" onClick={() => remove(n)}>Xóa</button>}
+                  {can(user, 'care.delete') && <button className="btn btn-link danger" onClick={() => remove(n)}>Xóa</button>}
                 </div>
               )}
             </li>
