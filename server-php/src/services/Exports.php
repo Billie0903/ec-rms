@@ -46,6 +46,66 @@ final class Exports
         return ["sao-mai-{$names[$kind]}{$range}.xlsx", Xlsx::build([$sheet])];
     }
 
+    /** Stock exports (anyone who can see the stock): current stock by batch, movements, center stock used for residents. */
+    public static function stock(string $kind, array $q, array $actor, string $ip): array
+    {
+        $today = Util::centerToday();
+        $to = $q['to'] ?? $today;
+        $from = $q['from'] ?? substr($to, 0, 8) . '01';
+        if ($from > $to) [$from, $to] = [$to, $from];
+        $source = ['family' => 'Gia đình mang', 'center' => 'Trung tâm mua', 'prescription' => 'Theo đơn bác sĩ', 'other' => 'Khác'];
+        $kindLabel = ['receive' => 'Nhận', 'dose' => 'Cho uống', 'dose_undo' => 'Hoàn liều', 'issue' => 'Xuất dùng', 'count' => 'Kiểm kê', 'discard' => 'Hủy bỏ', 'return' => 'Trả gia đình', 'open' => 'Mở'];
+        $items = [];
+        foreach (Stock::items(true) as $it) $items[$it['id']] = $it;
+        if ($kind === 'stock') {
+            $from = $to = null;
+            $rows = Db::query("SELECT b.*, r.full_name AS residentName, r.resident_code AS residentCode FROM stock_batches b LEFT JOIN residents r ON r.id = b.resident_id
+                                WHERE b.finished_at IS NULL ORDER BY b.resident_id IS NOT NULL, r.full_name, b.item_id, b.expiry_date");
+            $sheet = ['name' => 'Tồn kho', 'columns' => [
+                ['header' => 'Nhóm', 'width' => 16], ['header' => 'Mặt hàng', 'width' => 28], ['header' => 'Của', 'width' => 22], ['header' => 'Mã hồ sơ', 'width' => 10],
+                ['header' => 'Nguồn', 'width' => 16], ['header' => 'Còn lại', 'type' => 'number', 'width' => 9], ['header' => 'Đơn vị', 'width' => 8],
+                ['header' => 'Đã nhận', 'type' => 'number', 'width' => 9], ['header' => 'Đơn giá (đ)', 'type' => 'number', 'width' => 12], ['header' => 'Giá trị còn lại (đ)', 'type' => 'number', 'width' => 16],
+                ['header' => 'Ngày nhận', 'type' => 'date', 'width' => 12], ['header' => 'Hạn dùng', 'type' => 'date', 'width' => 12], ['header' => 'Ngày mở', 'type' => 'date', 'width' => 12],
+                ['header' => 'Số lô', 'width' => 12], ['header' => 'Người mang đến', 'width' => 18], ['header' => 'Ghi chú', 'width' => 30, 'type' => 'wrap']],
+                'rows' => array_map(fn ($b) => [
+                    $items[$b['item_id']]['categoryName'] ?? '', $items[$b['item_id']]['label'] ?? '', $b['residentName'] ?? 'Trung tâm', $b['residentCode'],
+                    $source[$b['source']] ?? $b['source'], (float) $b['quantity_left'], $items[$b['item_id']]['unit'] ?? '', (float) $b['quantity_received'],
+                    $b['unit_price'] === null ? null : (float) $b['unit_price'], $b['unit_price'] === null ? null : (float) $b['unit_price'] * (float) $b['quantity_left'],
+                    substr((string) $b['received_at'], 0, 10), $b['expiry_date'], $b['opened_at'], $b['lot_number'], $b['brought_by'], $b['note'],
+                ], $rows)];
+        } elseif ($kind === 'movements') {
+            $days = (int) (new \DateTimeImmutable($from))->diff(new \DateTimeImmutable($to))->days + 1;
+            if ($days > 366) throw ApiError::badRequest('The date range is too long.', [['field' => 'from', 'message' => 'At most 366 days.']]);
+            $rows = Db::query("SELECT m.*, r.full_name AS residentName, u.full_name AS byName, b.unit_price, b.lot_number
+                                 FROM stock_movements m LEFT JOIN residents r ON r.id = m.resident_id LEFT JOIN users u ON u.id = m.created_by
+                                 LEFT JOIN stock_batches b ON b.id = m.batch_id
+                                WHERE m.created_at >= ? AND m.created_at < ? + INTERVAL 1 DAY ORDER BY m.created_at, m.id", [$from, $to]);
+            $sheet = ['name' => 'Lịch sử kho', 'columns' => [
+                ['header' => 'Thời gian', 'type' => 'datetime', 'width' => 17], ['header' => 'Loại', 'width' => 12], ['header' => 'Mặt hàng', 'width' => 28],
+                ['header' => 'Cho', 'width' => 22], ['header' => 'Số lượng', 'type' => 'number', 'width' => 10], ['header' => 'Đơn vị', 'width' => 8],
+                ['header' => 'Lấy từ kho trung tâm', 'width' => 12], ['header' => 'Giá trị (đ)', 'type' => 'number', 'width' => 12], ['header' => 'Số lô', 'width' => 12],
+                ['header' => 'Người thực hiện', 'width' => 20], ['header' => 'Ghi chú', 'width' => 30, 'type' => 'wrap']],
+                'rows' => array_map(fn ($m) => [
+                    $m['created_at'], $kindLabel[$m['kind']] ?? $m['kind'], $items[$m['item_id']]['label'] ?? '', $m['residentName'] ?? 'Trung tâm',
+                    (float) $m['quantity'], $items[$m['item_id']]['unit'] ?? '', $m['from_center'] ? 'Có' : '',
+                    $m['unit_price'] === null ? null : (float) $m['unit_price'] * (float) $m['quantity'], $m['lot_number'], $m['byName'],
+                    trim(($m['reason'] === 'no_stock' ? 'Không có trong kho. ' : '') . ($m['note'] ?? '')),
+                ], $rows)];
+        } else {
+            $rows = Stock::covered($from, $to);
+            $sheet = ['name' => 'Trung tâm cấp', 'columns' => [
+                ['header' => 'Mã hồ sơ', 'width' => 10], ['header' => 'Người cao tuổi', 'width' => 24], ['header' => 'Mặt hàng', 'width' => 28],
+                ['header' => 'Số lượng', 'type' => 'number', 'width' => 10], ['header' => 'Giá trị (đ)', 'type' => 'number', 'width' => 14],
+                ['header' => 'Từ', 'type' => 'datetime', 'width' => 17], ['header' => 'Đến', 'type' => 'datetime', 'width' => 17], ['header' => 'Ghi chú', 'width' => 26]],
+                'rows' => array_map(fn ($r) => [$r['residentCode'], $r['residentName'], $r['item'], $r['quantity'], $r['value'], $r['firstAt'], $r['lastAt'],
+                    $r['unpriced'] ? 'Có lô chưa nhập giá' : ''], $rows)];
+        }
+        Audit::record((int) $actor['id'], 'data.export', 'export', null, after: ['kind' => "stock-{$kind}", 'from' => $from, 'to' => $to, 'rows' => count($sheet['rows'])], ip: $ip);
+        $names = ['stock' => 'ton-kho', 'movements' => 'lich-su-kho', 'covered' => 'trung-tam-cap'];
+        $range = $from ? "-{$from}-den-{$to}" : "-{$today}";
+        return ["sao-mai-{$names[$kind]}{$range}.xlsx", Xlsx::build([$sheet])];
+    }
+
     private static function residents(): array
     {
         $rows = Db::query(

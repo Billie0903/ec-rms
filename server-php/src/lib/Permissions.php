@@ -64,6 +64,12 @@ final class Permissions
         // Spreadsheets: export holds health data, import creates residents and medicines.
         'data.export' => ['admin', 'head_nurse'],
         'data.import' => ['admin', 'head_nurse'],
+        // Medicine and supplies stock: everyone records what comes in (Office at the front desk too),
+        // nurses also give out and open; pharmacist and head nurse run the catalogue, counts and disposal.
+        'stock.read' => self::STAFF_ROLES,
+        'stock.receive' => self::STAFF_ROLES,
+        'stock.issue' => self::CLINICAL_ROLES,
+        'stock.manage' => ['admin', 'head_nurse', 'pharmacist'],
         'family.read' => ['relative'],
     ];
 
@@ -120,6 +126,12 @@ final class Permissions
             ['key' => 'carelog.read_own', 'label' => 'Xem nhật ký công việc của mình', 'needs' => ['residents.read'], 'medical' => true],
             ['key' => 'carelog.read_all', 'label' => 'Xem nhật ký công việc của mọi người', 'needs' => ['carelog.read_own'], 'medical' => true],
             ['key' => 'audit.read', 'label' => 'Xem nhật ký hoạt động (lịch sử thay đổi)'],
+        ]],
+        ['key' => 'stock', 'label' => 'Kho thuốc & vật tư', 'items' => [
+            ['key' => 'stock.read', 'label' => 'Xem tồn kho, hạn dùng, danh sách cần bổ sung', 'needs' => ['residents.read'], 'medical' => true],
+            ['key' => 'stock.receive', 'label' => 'Ghi nhận thuốc / vật tư nhận vào (có giá, ghi chú)', 'needs' => ['stock.read']],
+            ['key' => 'stock.issue', 'label' => 'Xuất vật tư, ghi mở chai / tuýp', 'needs' => ['stock.read']],
+            ['key' => 'stock.manage', 'label' => 'Danh mục, kiểm kê, hủy, trả gia đình, ghép thuốc, đóng yêu cầu', 'needs' => ['stock.receive', 'stock.issue']],
         ]],
         ['key' => 'data', 'label' => 'Excel', 'items' => [
             ['key' => 'data.export', 'label' => 'Xuất Excel (có dữ liệu sức khỏe)', 'needs' => ['residents.read'], 'medical' => true],

@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { stockApi } from '../api/stock.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { OWNER_LABEL, ROLE_LABELS } from '../utils/messages.js';
 import { can } from '../utils/permissions.js';
@@ -13,6 +14,7 @@ const NAV = [
   { to: '/residents', label: 'Người cao tuổi', permission: 'residents.read' },
   { to: '/doses', label: 'Thuốc hôm nay', permission: 'doses.read' },
   { to: '/rooms', label: 'Phòng & giường', permission: 'rooms.read' },
+  { to: '/stock', label: 'Kho thuốc & vật tư', permission: 'stock.read', badge: 'stock' },
   { to: '/assignments', label: 'Phân công điều dưỡng', permission: 'assignments.manage' },
   { to: '/care-log', label: 'Nhật ký công việc', permission: 'carelog.read_own' },
   { to: '/data', label: 'Nhập / xuất Excel', permission: 'data.export' },
@@ -30,6 +32,7 @@ export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
+  const stockBadge = useStockBadge(can(user, 'stock.read'));
 
   async function handleLogout() {
     await logout();
@@ -55,7 +58,10 @@ export default function Layout() {
 
       <nav className={menuOpen ? 'sidebar open' : 'sidebar'} onClick={() => setMenuOpen(false)}>
         {NAV.filter((item) => can(user, item.permission)).map((item) => (
-          <NavLink key={item.to} to={item.to} className="nav-link">{item.label}</NavLink>
+          <NavLink key={item.to} to={item.to} className="nav-link">
+            {item.label}
+            {item.badge === 'stock' && stockBadge > 0 && <span className="nav-badge" title="Cần bổ sung, cần gọi gia đình hoặc sắp hết hạn">{stockBadge > 9 ? '9+' : stockBadge}</span>}
+          </NavLink>
         ))}
       </nav>
 
@@ -67,4 +73,23 @@ export default function Layout() {
       <AccountPhotoModal open={photoModalOpen} target={user} onClose={() => setPhotoModalOpen(false)} />
     </div>
   );
+}
+
+/** Items needing attention in stock (low, family to phone, expiring), refreshed on each page change and every 5 minutes. */
+function useStockBadge(enabled) {
+  const { pathname } = useLocation();
+  const [count, setCount] = useState(0);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const t = setInterval(() => setTick((n) => n + 1), 5 * 60 * 1000);
+    return () => clearInterval(t);
+  }, [enabled]);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let live = true;
+    stockApi.counts().then((c) => { if (live) setCount(c.low + c.expiring); }).catch(() => {});
+    return () => { live = false; };
+  }, [enabled, pathname, tick]);
+  return count;
 }

@@ -10,7 +10,7 @@ import { PERMISSION_LABELS } from '../../utils/permissions.js';
 const ACTIONS = {
   'auth.': 'Đăng nhập / kích hoạt', 'resident.': 'Hồ sơ người cao tuổi', 'relative.': 'Liên kết người thân', 'user.': 'Tài khoản',
   'medication.': 'Thuốc', 'vitals.': 'Chỉ số sức khỏe', 'care_note.': 'Ghi chú chăm sóc', 'schedule.': 'Lịch',
-  'allergy.': 'Dị ứng', 'condition.': 'Bệnh lý', 'photo_update.': 'Ảnh gửi gia đình', 'permissions.': 'Phân quyền',
+  'allergy.': 'Dị ứng', 'condition.': 'Bệnh lý', 'photo_update.': 'Ảnh gửi gia đình', 'permissions.': 'Phân quyền', 'stock.': 'Kho thuốc & vật tư',
 };
 
 const ACTION_LABELS = {
@@ -23,9 +23,13 @@ const ACTION_LABELS = {
   'resident.photo_add': 'Thêm ảnh đại diện', 'resident.photo_replace': 'Đổi ảnh đại diện', 'resident.photo_remove': 'Xóa ảnh đại diện',
   'photo_update.create': 'Đăng ảnh', 'photo_update.update': 'Sửa chú thích ảnh', 'photo_update.delete': 'Xóa ảnh', 'photo_update.expire': 'Tự xóa ảnh cũ',
   'permissions.change': 'Đổi phân quyền', 'permissions.reset': 'Khôi phục phân quyền mặc định', 'user.reset_link': 'Tạo link đặt lại mật khẩu',
+  'stock.category_create': 'Thêm nhóm kho', 'stock.category_update': 'Sửa nhóm kho', 'stock.item_create': 'Thêm mặt hàng', 'stock.item_update': 'Sửa mặt hàng',
+  'stock.receive': 'Nhận hàng vào kho', 'stock.issue': 'Xuất kho', 'stock.count': 'Kiểm kê', 'stock.discard': 'Hủy hàng', 'stock.return': 'Trả gia đình',
+  'stock.open': 'Ghi ngày mở', 'stock.restock_closed': 'Đóng yêu cầu bổ sung', 'stock.restock_cancelled': 'Hủy yêu cầu bổ sung',
+  'medication.stock_link': 'Ghép thuốc với kho',
 };
 const label = (a) => ACTION_LABELS[a] || a;
-const ENTITY = { user: 'Tài khoản', resident: 'Hồ sơ', deletion_request: 'Yêu cầu lưu trữ', resident_relative: 'Liên kết', photo_update: 'Ảnh', role: 'Vai trò' };
+const ENTITY = { user: 'Tài khoản', resident: 'Hồ sơ', deletion_request: 'Yêu cầu lưu trữ', resident_relative: 'Liên kết', photo_update: 'Ảnh', role: 'Vai trò', stock_batch: 'Lô hàng', stock_item: 'Mặt hàng', stock_category: 'Nhóm kho', restock_request: 'Yêu cầu bổ sung', medication: 'Thuốc' };
 
 export default function AuditPage() {
   const [filters, setFilters] = useState({ action: '', from: '', to: '', page: 1 });

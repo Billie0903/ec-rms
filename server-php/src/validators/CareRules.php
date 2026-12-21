@@ -43,7 +43,11 @@ final class CareRules
             'startDate' => V::isoDate(),
             'endDate' => self::optionalDate(),
             'prescribedBy' => V::optionalText(100),
-        ])->refine(fn ($m) => empty($m['endDate']) || $m['endDate'] >= $m['startDate'], 'End date cannot be before start date.', ['endDate']);
+            // Stock (PHP app): the item it is given from and how many units one dose uses.
+            'itemId' => V::num()->int()->min(1)->nullable()->optional(),
+            'doseQty' => self::optionalNumber(0.01, 1000, 'Dose amount'),
+        ])->refine(fn ($m) => empty($m['endDate']) || $m['endDate'] >= $m['startDate'], 'End date cannot be before start date.', ['endDate'])
+          ->refine(fn ($m) => empty($m['itemId']) || ($m['doseQty'] ?? null) !== null, 'Enter how much one dose uses.', ['doseQty']);
     }
 
     public static function medicationQuery(): \App\Schema

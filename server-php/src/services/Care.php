@@ -106,18 +106,29 @@ final class Care
     public static function createMedication(int $rid, array $d, array $actor, string $ip): ?array
     {
         Residents::assertEditable($rid);
+        if (!empty($d['itemId'])) self::assertMedicineItem((int) $d['itemId']);
         $id = CareModel::createMedication($rid, $d);
         self::log($actor, 'medication.create', 'medication', $id, $ip, $rid);
+        if (!empty($d['itemId'])) Stock::checkResident((int) $d['itemId'], $rid, (int) $actor['id']);
         return CareModel::findMedication($id);
     }
 
     public static function updateMedication(int $id, array $d, array $actor, string $ip): ?array
     {
         $before = self::owned(CareModel::findMedication($id));
+        if (!empty($d['itemId'])) self::assertMedicineItem((int) $d['itemId']);
         CareModel::updateMedication($id, $d);
         $after = CareModel::findMedication($id);
         self::change($actor, 'medication.update', 'medication', $id, $before, $after, $ip);
+        // Times or the dose amount may have changed how long the stock lasts.
+        foreach (array_unique(array_filter([$before['itemId'], $after['itemId']])) as $item) Stock::checkResident((int) $item, (int) $after['residentId'], (int) $actor['id']);
         return $after;
+    }
+
+    private static function assertMedicineItem(int $itemId): void
+    {
+        $item = Stock::findItem($itemId);
+        if (!$item || !$item['active']) throw ApiError::badRequest('Choose an item from the stock list.', [['field' => 'itemId', 'message' => 'Choose an item from the stock list.']]);
     }
 
     public static function stopMedication(int $id, array $actor, string $ip): ?array
@@ -127,6 +138,7 @@ final class Care
         CareModel::stopMedication($id);
         $after = CareModel::findMedication($id);
         self::change($actor, 'medication.stop', 'medication', $id, $med, $after, $ip);
+        if ($med['itemId']) Stock::checkResident((int) $med['itemId'], (int) $med['residentId'], (int) $actor['id']);
         return $after;
     }
 

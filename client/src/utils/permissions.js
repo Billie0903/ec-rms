@@ -57,6 +57,10 @@ export const PERMISSIONS = {
   // Spreadsheets: export holds health data, import creates residents and medicines.
   'data.export': ['admin', 'head_nurse'],
   'data.import': ['admin', 'head_nurse'],
+  'stock.read': STAFF_ROLES,
+  'stock.receive': STAFF_ROLES,
+  'stock.issue': CLINICAL_ROLES,
+  'stock.manage': ['admin', 'head_nurse', 'pharmacist'],
   'family.read': ['relative'],
 };
 
@@ -96,6 +100,10 @@ export const PERMISSION_LABELS = {
   'carelog.read_own': 'Xem nhật ký công việc của mình',
   'carelog.read_all': 'Xem nhật ký công việc của mọi người',
   'audit.read': 'Xem nhật ký hoạt động (lịch sử thay đổi)',
+  'stock.read': 'Xem tồn kho, hạn dùng, danh sách cần bổ sung',
+  'stock.receive': 'Ghi nhận thuốc / vật tư nhận vào (có giá, ghi chú)',
+  'stock.issue': 'Xuất vật tư, ghi mở chai / tuýp',
+  'stock.manage': 'Danh mục, kiểm kê, hủy, trả gia đình, ghép thuốc, đóng yêu cầu',
   'data.export': 'Xuất Excel (có dữ liệu sức khỏe)',
   'data.import': 'Nhập Excel (tạo hồ sơ, dị ứng, thuốc)',
   'family.read': 'Trang “Người thân của tôi”',

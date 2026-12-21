@@ -50,6 +50,9 @@ final class RoomRules
             'licensedCapacity' => V::cnum()->int()->min(1, 'At least 1 resident.')->max(1000)->optional(),
             'nurseTarget' => V::cnum()->int()->min(1, 'At least 1 resident per nurse.')->max(30, 'At most 30 residents per nurse.')->optional(),
             'photoRetentionDays' => V::cnum()->int()->min(1, 'At least 1 day.')->max(90, 'At most 90 days.')->optional(),
+            'restockDays' => V::cnum()->int()->min(1, 'At least 1 day.')->max(60, 'At most 60 days.')->optional(),
+            'restockCallHours' => V::cnum()->int()->min(1, 'At least 1 hour.')->max(168, 'At most 168 hours (7 days).')->optional(),
+            'expiryWarnDays' => V::cnum()->int()->min(1, 'At least 1 day.')->max(180, 'At most 180 days.')->optional(),
         ]);
     }
 

@@ -20,8 +20,10 @@ final class Doses
         $byKey = [];
         foreach (DoseModel::recordedOn($day, array_map(fn ($m) => $m['medicationId'], $medicines)) as $d) $byKey["{$d['medicationId']}|{$d['time']}"] = $d;
 
+        $stockDays = Stock::daysLeftForMedications(array_map(fn ($m) => (int) $m['medicationId'], $medicines));
         $doses = [];
         foreach ($medicines as $m) {
+            $m['stockDaysLeft'] = $stockDays[(int) $m['medicationId']] ?? null;
             $times = $m['timesOfDay'];
             unset($m['timesOfDay']);
             foreach ($times as $time) $doses[] = [...$m, 'time' => $time, 'record' => $byKey["{$m['medicationId']}|{$time}"] ?? null];
@@ -66,6 +68,7 @@ final class Doses
             $scheduledFor = "{$date} {$time}:00";
             $before = DoseModel::findDose($medicationId, $scheduledFor);
             DoseModel::upsertDose($medicationId, $scheduledFor, $d['status'], $d['note'] ?? null, (int) $actor['id']);
+            Stock::onDose($medicationId, $scheduledFor, $before['status'] ?? null, $d['status'], (int) $actor['id']);
             Audit::record((int) $actor['id'], $before ? 'dose.correct' : 'dose.record', 'resident', (int) $med['residentId'],
                 $before ? ['status' => $before['status'], 'note' => $before['note'] ?? null, 'recordedBy' => $before['recordedBy'] ?? null] : null,
                 ['medicine' => $med['name'], 'medicationId' => $medicationId, 'scheduledFor' => $scheduledFor, 'status' => $d['status'], 'note' => $d['note'] ?? null], $ip);
