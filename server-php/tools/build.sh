@@ -19,7 +19,8 @@ export VITE_CENTER_PHONE="${VITE_CENTER_PHONE-0965 319 566}"
 cp -R "$ROOT/client/dist/." "$OUT/public/"
 
 echo "2/4 Copying the PHP API"
-cp -R "$ROOT/server-php/public/." "$OUT/public/"
+# assets/ and index.html there are only a local test build (git-ignored): keep the one made above.
+(cd "$ROOT/server-php/public" && tar --exclude=./assets --exclude=./index.html -cf - .) | tar -xf - -C "$OUT/public"
 cp -R "$ROOT/server-php/src" "$OUT/ec-rms-app/src"
 rm -f "$OUT/ec-rms-app/src/config.php"   # never ship a local config
 for d in uploads var; do

@@ -36,6 +36,11 @@ final class UserRules
         return V::str()->trim()->min(2, 'Full name must be at least 2 characters.')->max(100);
     }
 
+    public static function deleteRequest(): \App\Schema
+    {
+        return V::obj(['reason' => V::str()->trim()->min(10, 'Reason must be at least 10 characters.')->max(500, 'Reason must be at most 500 characters.')]);
+    }
+
     private static function newUserFields(): array
     {
         return ['fullName' => self::fullName(), 'email' => self::email(), 'phone' => self::phone()];

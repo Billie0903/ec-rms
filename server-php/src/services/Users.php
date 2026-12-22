@@ -118,6 +118,62 @@ final class Users
     }
 
     /**
+     * Remove an account that was created by mistake (wrong email, a test). Owner only, and only while it
+     * was never activated: a used account keeps its name on care records, so it is disabled instead.
+     */
+    public static function delete(int $id, array $actor, string $ip): void
+    {
+        if (!$actor['is_owner']) throw ApiError::forbidden('Only the Owner can delete accounts.');
+        $photo = Db::transaction(function () use ($id, $actor, $ip) {
+            // Locked, so the person cannot activate the account while it is being removed.
+            $u = Db::one('SELECT full_name, email, phone, role, status, is_owner, photo_file FROM users WHERE id = ? FOR UPDATE', [$id])
+                ?? throw ApiError::notFound('User not found.');
+            if ($u['is_owner']) throw ApiError::forbidden('The Owner account cannot be deleted.');
+            if ($u['status'] !== 'invited') throw ApiError::conflict('This account has been activated. Disable it instead.');
+            $residents = array_map('intval', array_column(Db::query('SELECT resident_id FROM resident_relatives WHERE relative_user_id = ?', [$id]), 'resident_id'));
+            Db::exec('DELETE FROM resident_relatives WHERE relative_user_id = ?', [$id]);
+            Db::exec('DELETE FROM users WHERE id = ?', [$id]);
+            Audit::record((int) $actor['id'], 'user.delete', 'user', $id,
+                ['fullName' => $u['full_name'], 'email' => $u['email'], 'phone' => $u['phone'], 'role' => $u['role'], 'linkedResidentIds' => $residents], null, $ip);
+            return $u['photo_file'];
+        });
+        Images::delete($photo);
+    }
+
+    /** What Office and other Admins asked to have deleted: for the Owner to decide. */
+    public static function deleteRequests(array $actor): array
+    {
+        if (!$actor['is_owner']) throw ApiError::forbidden('Only the Owner decides on these requests.');
+        return UserModel::deleteRequests();
+    }
+
+    public static function requestDelete(int $id, string $reason, array $actor, string $ip): void
+    {
+        Db::transaction(function () use ($id, $reason, $actor, $ip) {
+            $u = Db::one('SELECT role, status, is_owner, delete_requested_at FROM users WHERE id = ? FOR UPDATE', [$id]) ?? throw ApiError::notFound('User not found.');
+            self::assertReach($actor, $u);
+            if ($u['is_owner']) throw ApiError::forbidden('The Owner account cannot be deleted.');
+            if ($u['status'] !== 'invited') throw ApiError::conflict('This account has been activated. Disable it instead.');
+            if ($u['delete_requested_at']) throw ApiError::conflict('There is already a request for this account.');
+            Db::exec('UPDATE users SET delete_requested_at = NOW(), delete_requested_by = ?, delete_reason = ? WHERE id = ?', [(int) $actor['id'], $reason, $id]);
+            Audit::record((int) $actor['id'], 'user.delete_request', 'user', $id, after: ['reason' => $reason], ip: $ip);
+        });
+    }
+
+    /** The Owner refuses, or the person who asked takes it back. The account stays. */
+    public static function clearDeleteRequest(int $id, array $actor, string $ip): void
+    {
+        Db::transaction(function () use ($id, $actor, $ip) {
+            $u = Db::one('SELECT delete_requested_at, delete_requested_by FROM users WHERE id = ? FOR UPDATE', [$id]) ?? throw ApiError::notFound('User not found.');
+            $own = (int) $u['delete_requested_by'] === (int) $actor['id'];
+            if (!$actor['is_owner'] && !$own) throw ApiError::forbidden('Only the Owner or the person who asked can close this request.');
+            if (!$u['delete_requested_at']) throw ApiError::notFound('There is no request for this account.');
+            Db::exec('UPDATE users SET delete_requested_at = NULL, delete_requested_by = NULL, delete_reason = NULL WHERE id = ?', [$id]);
+            Audit::record((int) $actor['id'], $own ? 'user.delete_withdraw' : 'user.delete_refuse', 'user', $id, ip: $ip);
+        });
+    }
+
+    /**
      * A password reset link that the center sends by Zalo (or reads out), for someone who
      * forgot their password and has no email. Office may do this for relative accounts only.
      */

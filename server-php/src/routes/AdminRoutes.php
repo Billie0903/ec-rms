@@ -46,6 +46,21 @@ final class AdminRoutes
             fn (Request $q) => Res::created(Users::create($q->valid['body'], $q->user, $q->ip)));
         $r->add('PATCH', '/users/:id', $auth, $accounts, V::step(['params' => $id, 'body' => R::update()]),
             fn (Request $q) => Res::ok(Users::update($pid($q), $q->valid['body'], $q->user, $q->ip)));
+        // Owner only (checked in the service), and only accounts that were never activated.
+        $r->add('DELETE', '/users/:id', $auth, $accounts, V::step(['params' => $id]), function (Request $q) use ($pid) {
+            Users::delete($pid($q), $q->user, $q->ip);
+            return Res::ok(['deleted' => true]);
+        });
+        // Everyone else who manages accounts asks the Owner.
+        $r->add('GET', '/users/delete-requests', $auth, $accounts, fn (Request $q) => Res::ok(Users::deleteRequests($q->user)));
+        $r->add('POST', '/users/:id/delete-request', $auth, $accounts, V::step(['params' => $id, 'body' => R::deleteRequest()]), function (Request $q) use ($pid) {
+            Users::requestDelete($pid($q), $q->valid['body']['reason'], $q->user, $q->ip);
+            return Res::created(['requested' => true]);
+        });
+        $r->add('DELETE', '/users/:id/delete-request', $auth, $accounts, V::step(['params' => $id]), function (Request $q) use ($pid) {
+            Users::clearDeleteRequest($pid($q), $q->user, $q->ip);
+            return Res::ok(['cleared' => true]);
+        });
         $r->add('POST', '/users/:id/resend-invite', $auth, $accounts, V::step(['params' => $id]),
             fn (Request $q) => Res::ok(Users::resendInvite($pid($q), $q->user, $q->ip)));
         $r->add('POST', '/users/:id/reset-link', $auth, $accounts, V::step(['params' => $id]),

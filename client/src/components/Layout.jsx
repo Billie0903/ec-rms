@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { adminApi } from '../api/admin.js';
 import { stockApi } from '../api/stock.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { OWNER_LABEL, ROLE_LABELS } from '../utils/messages.js';
@@ -19,7 +20,7 @@ const NAV = [
   { to: '/care-log', label: 'Nhật ký công việc', permission: 'carelog.read_own' },
   { to: '/data', label: 'Nhập / xuất Excel', permission: 'data.export' },
   { to: '/admin/approvals', label: 'Yêu cầu lưu trữ', permission: 'residents.archive' },
-  { to: '/admin/users', label: 'Tài khoản', permission: ['users.manage', 'users.manage_staff'] },
+  { to: '/admin/users', label: 'Tài khoản', permission: ['users.manage', 'users.manage_staff'], badge: 'deletes' },
   { to: '/admin/permissions', label: 'Phân quyền', permission: 'permissions.manage' },
   { to: '/admin/audit', label: 'Nhật ký', permission: 'audit.read' },
   { to: '/family', label: 'Người thân của tôi', permission: 'family.read' },
@@ -33,6 +34,7 @@ export default function Layout() {
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const stockBadge = useStockBadge(can(user, 'stock.read'));
+  const deleteBadge = useDeleteRequestBadge(Boolean(user.is_owner));
 
   async function handleLogout() {
     await logout();
@@ -61,6 +63,7 @@ export default function Layout() {
           <NavLink key={item.to} to={item.to} className="nav-link">
             {item.label}
             {item.badge === 'stock' && stockBadge > 0 && <span className="nav-badge" title="Cần bổ sung, cần gọi gia đình hoặc sắp hết hạn">{stockBadge > 9 ? '9+' : stockBadge}</span>}
+            {item.badge === 'deletes' && deleteBadge > 0 && <span className="nav-badge" title="Yêu cầu xóa tài khoản đang chờ bạn">{deleteBadge > 9 ? '9+' : deleteBadge}</span>}
           </NavLink>
         ))}
       </nav>
@@ -91,5 +94,20 @@ function useStockBadge(enabled) {
     stockApi.counts().then((c) => { if (live) setCount(c.low + c.expiring); }).catch(() => {});
     return () => { live = false; };
   }, [enabled, pathname, tick]);
+  return count;
+}
+
+/** Requests to delete an account, waiting for the Owner. */
+function useDeleteRequestBadge(enabled) {
+  const { pathname } = useLocation();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let live = true;
+    const load = () => adminApi.listDeleteRequests().then((rows) => { if (live) setCount(rows.length); }).catch(() => {});
+    load();
+    window.addEventListener('delete-requests-changed', load);
+    return () => { live = false; window.removeEventListener('delete-requests-changed', load); };
+  }, [enabled, pathname]);
   return count;
 }

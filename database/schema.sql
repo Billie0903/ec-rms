@@ -29,10 +29,14 @@ CREATE TABLE users (
   photo_file     VARCHAR(100) NULL COMMENT 'Profile photo in UPLOAD_DIR; optional',
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  delete_requested_at DATETIME NULL COMMENT 'Waiting for the Owner to delete this account',
+  delete_requested_by INT UNSIGNED NULL,
+  delete_reason       VARCHAR(500) NULL,
   UNIQUE KEY uq_users_email (email),
   UNIQUE KEY uq_users_phone (phone),
   UNIQUE KEY uq_users_owner (is_owner),
   KEY idx_users_role_status (role, status),
+  CONSTRAINT fk_users_delete_requester FOREIGN KEY (delete_requested_by) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT chk_users_owner CHECK (is_owner IS NULL OR (is_owner = 1 AND role = 'admin')),
   CONSTRAINT chk_users_contact CHECK (email IS NOT NULL OR phone IS NOT NULL)
 ) ENGINE=InnoDB;

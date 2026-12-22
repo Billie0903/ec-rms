@@ -18,7 +18,7 @@ const ACTION_LABELS = {
   'resident.create': 'Thêm hồ sơ', 'resident.update': 'Sửa hồ sơ', 'resident.archive': 'Lưu trữ hồ sơ', 'resident.restore': 'Khôi phục hồ sơ',
   'resident.archive_request': 'Yêu cầu lưu trữ', 'resident.archive_reject': 'Từ chối lưu trữ',
   'user.create': 'Tạo tài khoản', 'user.update': 'Sửa tài khoản', 'user.promote_admin': 'Cấp quyền Quản trị', 'user.role_change': 'Đổi vai trò',
-  'user.disable': 'Khóa tài khoản', 'user.enable': 'Mở khóa tài khoản', 'user.resend_invite': 'Gửi lại link kích hoạt',
+  'user.delete': 'Xóa tài khoản', 'user.delete_request': 'Yêu cầu xóa tài khoản', 'user.delete_refuse': 'Từ chối xóa tài khoản', 'user.delete_withdraw': 'Rút yêu cầu xóa tài khoản', 'user.disable': 'Khóa tài khoản', 'user.enable': 'Mở khóa tài khoản', 'user.resend_invite': 'Gửi lại link kích hoạt',
   'relative.link': 'Liên kết người thân', 'relative.unlink': 'Hủy liên kết', 'relative.relink': 'Liên kết lại', 'relative.update': 'Đổi quyền xem',
   'resident.photo_add': 'Thêm ảnh đại diện', 'resident.photo_replace': 'Đổi ảnh đại diện', 'resident.photo_remove': 'Xóa ảnh đại diện',
   'photo_update.create': 'Đăng ảnh', 'photo_update.update': 'Sửa chú thích ảnh', 'photo_update.delete': 'Xóa ảnh', 'photo_update.expire': 'Tự xóa ảnh cũ',
@@ -76,7 +76,9 @@ export default function AuditPage() {
 function describe(a) {
   const before = a.beforeData ? (typeof a.beforeData === 'string' ? JSON.parse(a.beforeData) : a.beforeData) : null;
   const after = a.afterData ? (typeof a.afterData === 'string' ? JSON.parse(a.afterData) : a.afterData) : null;
+  if (a.action === 'user.delete' && before) return [before.fullName, before.email, before.phone, ROLE_LABELS[before.role]].filter(Boolean).join(' · ');
   if (!after) return '—';
+  if (a.action === 'user.delete_request') return `Lý do: ${after.reason}`;
   if (a.action.startsWith('permissions.')) {
     const { role, ...flags } = after;
     const list = (on) => Object.keys(flags).filter((k) => flags[k] === on).map((k) => PERMISSION_LABELS[k] || k).join(', ');
