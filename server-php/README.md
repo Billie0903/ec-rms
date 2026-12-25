@@ -30,7 +30,10 @@ both servers have; these exist only in PHP:
   keep everything, relatives only the family portal; switching an action on also switches on
   what it needs. `/auth/me` sends each user's `permissions` so the client hides buttons.
 - Office creates and manages staff and family accounts (`users.manage_staff`) but never
-  Admin accounts.
+  Admin accounts. Only the Owner can delete an account (`DELETE /api/users/:id`). One never
+  activated is removed outright. A used one keeps only its name, so past records still show who
+  did what; its email, phone, password, photo, family links and primary-nurse duties are removed.
+  Office and other Admins send the Owner a request with a reason (migration 014).
 - Medicine and supplies stock "Kho thuốc & vật tư", `/api/stock/...` (migration 013):
   categories and items (pharmacist, head nurse, Admin), batches with source (family or
   center), price, lot, expiry and opening date, and a movement ledger. Office, nurses and the

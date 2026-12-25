@@ -9,6 +9,12 @@ export const adminApi = {
   listRelativeAccounts: (params = {}) => api.get(`/users/relatives${qs(params)}`).then(d),
   createUser: (body) => api.post('/users', body).then(d),
   updateUser: (id, body) => api.patch(`/users/${id}`, body).then(d),
+  /** Owner only: remove an account that was never activated. */
+  deleteUser: (id) => api.delete(`/users/${id}`),
+  /** Office and other Admins ask; the Owner sees the list and deletes or refuses. */
+  listDeleteRequests: () => api.get('/users/delete-requests').then(d),
+  requestDelete: (id, reason) => api.post(`/users/${id}/delete-request`, { reason }),
+  clearDeleteRequest: (id) => api.delete(`/users/${id}/delete-request`),
   resendInvite: (id) => api.post(`/users/${id}/resend-invite`).then(d),
   /** A one-time password reset link to send by Zalo. Office may use relativeResetLink for relatives. */
   resetLink: (id) => api.post(`/users/${id}/reset-link`).then(d),

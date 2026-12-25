@@ -8,6 +8,7 @@ import { useToast } from '../../hooks/useToast.jsx';
 import { Badge } from '../../components/Badge.jsx';
 import { CopyLink } from '../../components/CopyLink.jsx';
 import { FormField } from '../../components/FormField.jsx';
+import { ReasonDialog } from '../../components/ReasonDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { Avatar } from '../../components/Avatar.jsx';
 import { AccountPhotoModal } from '../../components/AccountPhotoModal.jsx';
@@ -31,6 +32,9 @@ export default function UsersPage() {
   const [q, setQ] = useState('');
   const dq = useDebounce(q);
   const { data, loading, error, reload } = useFetch(() => adminApi.listUsers({ role, q: dq }), [role, dq]);
+  const owner = Boolean(me.is_owner);
+  const requests = useFetch(() => (owner ? adminApi.listDeleteRequests() : Promise.resolve([])), [owner]);
+  const [askDelete, setAskDelete] = useState(null);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(null);
   const [photoFor, setPhotoFor] = useState(null);
@@ -39,6 +43,33 @@ export default function UsersPage() {
 
   async function resend(u) {
     try { setInviteResult({ ...(await adminApi.resendInvite(u.id)), name: u.full_name, hasEmail: Boolean(u.email) }); } catch (err) { toast(errorMessage(err), 'error'); }
+  }
+
+  /** Owner only, for accounts never activated (wrong email, a test). Used accounts are locked instead. */
+  async function remove(u) {
+    const links = u.linkedResidents > 0 ? ` Liên kết với ${u.linkedResidents} người cao tuổi cũng bị gỡ.` : '';
+    const used = u.status === 'invited' ? '' : ' Người này không đăng nhập được nữa; email, số điện thoại và ảnh bị gỡ, tên vẫn giữ trong các ghi chép cũ.';
+    const nurse = u.status !== 'invited' && ['nurse', 'head_nurse'].includes(u.role) ? ' Người cao tuổi do người này phụ trách sẽ chưa có điều dưỡng chính.' : '';
+    if (!window.confirm(`Xóa tài khoản ${u.full_name}${u.email ? ` (${u.email})` : ''}?${links}${used}${nurse} Không thể hoàn tác.`)) return;
+    try {
+      await adminApi.deleteUser(u.id);
+      toast('Đã xóa tài khoản.');
+    } catch (err) {
+      toast(errorMessage(err, { CONFLICT: 'Tài khoản này vừa được kích hoạt nên không xóa được. Hãy khóa tài khoản.' }), 'error');
+    }
+    refresh();
+  }
+
+  function refresh() {
+    reload();
+    requests.reload();
+    window.dispatchEvent(new Event('delete-requests-changed')); // the number in the menu
+  }
+
+  /** The Owner keeps the account, or the person who asked changes their mind. */
+  async function clearRequest(u) {
+    try { await adminApi.clearDeleteRequest(u.id); toast(owner ? 'Đã từ chối yêu cầu. Tài khoản được giữ lại.' : 'Đã rút yêu cầu.'); } catch (err) { toast(errorMessage(err), 'error'); }
+    refresh();
   }
 
   /** For someone who forgot their password and has no email: the link goes out by Zalo. */
@@ -53,6 +84,28 @@ export default function UsersPage() {
         <h1>Tài khoản</h1>
         <button className="btn btn-primary" onClick={() => setCreating(true)}>+ Tạo tài khoản</button>
       </div>
+
+      {owner && requests.error && <Alert>Không tải được các yêu cầu xóa tài khoản.</Alert>}
+      {owner && requests.data?.length > 0 && (
+        <div className="card delete-requests">
+          <h2 className="h2">Yêu cầu xóa tài khoản ({requests.data.length})</h2>
+          <ul className="record-list">
+            {requests.data.map((r) => (
+              <li key={r.id}>
+                <div>
+                  <strong>{r.full_name}</strong> <span className="muted">· {ROLE_LABELS[r.role]} · {[r.email, formatPhone(r.phone)].filter((x) => x && x !== '—').join(' · ')}</span>
+                  <div>“{r.reason}”</div>
+                  <div className="muted small">{r.requestedByName ?? 'Tài khoản đã xóa'}{r.requestedByRole && ` (${ROLE_LABELS[r.requestedByRole]})`} yêu cầu lúc {formatDate(r.requestedAt, true)}</div>
+                </div>
+                <div className="row-actions">
+                  <button className="btn btn-secondary" onClick={() => clearRequest(r)}>Từ chối</button>
+                  <button className="btn btn-danger" onClick={() => remove(r)}>Xóa tài khoản</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="toolbar card">
         <input className="input search" type="search" placeholder="Tìm theo tên, email, số điện thoại…" aria-label="Tìm kiếm" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -82,13 +135,18 @@ export default function UsersPage() {
                 <td data-label="Điện thoại">{formatPhone(u.phone)}</td>
                 <td data-label="Vai trò">{ROLE_LABELS[u.role]}
                   {u.is_owner ? <div><span className="badge badge-owner" title="Không thể xóa, hạ quyền hoặc khóa">🔒 {OWNER_LABEL}</span></div> : null}</td>
-                <td data-label="Trạng thái"><Badge value={STATUS_TONE[u.status]} label={ACCOUNT_STATUS[u.status]} /></td>
+                <td data-label="Trạng thái"><Badge value={STATUS_TONE[u.status]} label={ACCOUNT_STATUS[u.status]} />
+                  {Boolean(u.deleteRequested) && <div className="muted small">Đang chờ xóa</div>}</td>
                 <td data-label="Đăng nhập gần nhất">{formatDate(u.last_login_at, true)}</td>
                 <td data-label="">
                   <div className="row-actions">
                     {(!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setEditing(u)}>Sửa</button>}
                     {full && (!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setPhotoFor(u)}>Ảnh</button>}
                     {u.status === 'invited' && <button className="btn btn-link" onClick={() => resend(u)}>Gửi lại link</button>}
+                    {owner && !u.is_owner && <button className="btn btn-link danger" onClick={() => remove(u)}>Xóa</button>}
+                    {!owner && !u.is_owner && (!u.deleteRequested
+                      ? <button className="btn btn-link danger" onClick={() => setAskDelete(u)}>Yêu cầu xóa</button>
+                      : u.deleteRequestedBy === me.id && <button className="btn btn-link" onClick={() => clearRequest(u)}>Rút yêu cầu xóa</button>)}
                     {u.status === 'active' && (!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => resetLink(u)}>Đặt lại mật khẩu</button>}
                   </div>
                 </td>
@@ -98,6 +156,10 @@ export default function UsersPage() {
         </table>
       )}
 
+      <ReasonDialog open={Boolean(askDelete)} title={`Yêu cầu xóa tài khoản ${askDelete?.full_name ?? ''}`} confirmLabel="Gửi yêu cầu"
+        description="Chủ sở hữu sẽ xem lý do và quyết định. Tài khoản vẫn được giữ cho đến lúc đó."
+        onConfirm={async (reason) => { await adminApi.requestDelete(askDelete.id, reason); toast('Đã gửi yêu cầu cho Chủ sở hữu.'); refresh(); }}
+        onClose={() => setAskDelete(null)} />
       <CreateUserModal full={full} open={creating} onClose={() => setCreating(false)}
         onCreated={(res) => { setCreating(false); setInviteResult({ ...res, name: res.user.full_name }); reload(); }} />
       <EditUserModal full={full} user={editing} isSelf={editing?.id === me.id} onClose={() => setEditing(null)}

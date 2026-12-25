@@ -328,3 +328,8 @@ textarea.input { resize: vertical; min-height: 80px; }
 .nav-badge { display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: var(--danger); color: #fff; font-size: 0.72rem; font-weight: 700; text-align: center; line-height: 1.3rem; vertical-align: 1px; }
 .stock-warn { display: inline-block; margin-left: 0.35rem; color: #8a5300; background: #fff4e0; border-radius: 999px; padding: 0 0.5rem; font-size: 0.78rem; font-weight: 600; }
 .stock-link { margin-top: 0.25rem; }
+
+/* Requests to delete an account (Owner, on the accounts page) */
+.delete-requests { margin-bottom: 1rem; }
+.delete-requests .row-actions { align-items: center; gap: 0.5rem; }
+@media (max-width: 640px) { .delete-requests li { flex-direction: column; } }
