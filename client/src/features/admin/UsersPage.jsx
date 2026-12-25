@@ -47,8 +47,10 @@ export default function UsersPage() {
 
   /** Owner only, for accounts never activated (wrong email, a test). Used accounts are locked instead. */
   async function remove(u) {
-    const links = u.linkedResidents > 0 ? ` Liên kết với ${u.linkedResidents} người cao tuổi cũng bị xóa.` : '';
-    if (!window.confirm(`Xóa hẳn tài khoản ${u.full_name}${u.email ? ` (${u.email})` : ''}?${links} Không thể hoàn tác.`)) return;
+    const links = u.linkedResidents > 0 ? ` Liên kết với ${u.linkedResidents} người cao tuổi cũng bị gỡ.` : '';
+    const used = u.status === 'invited' ? '' : ' Người này không đăng nhập được nữa; email, số điện thoại và ảnh bị gỡ, tên vẫn giữ trong các ghi chép cũ.';
+    const nurse = u.status !== 'invited' && ['nurse', 'head_nurse'].includes(u.role) ? ' Người cao tuổi do người này phụ trách sẽ chưa có điều dưỡng chính.' : '';
+    if (!window.confirm(`Xóa tài khoản ${u.full_name}${u.email ? ` (${u.email})` : ''}?${links}${used}${nurse} Không thể hoàn tác.`)) return;
     try {
       await adminApi.deleteUser(u.id);
       toast('Đã xóa tài khoản.');
@@ -134,15 +136,15 @@ export default function UsersPage() {
                 <td data-label="Vai trò">{ROLE_LABELS[u.role]}
                   {u.is_owner ? <div><span className="badge badge-owner" title="Không thể xóa, hạ quyền hoặc khóa">🔒 {OWNER_LABEL}</span></div> : null}</td>
                 <td data-label="Trạng thái"><Badge value={STATUS_TONE[u.status]} label={ACCOUNT_STATUS[u.status]} />
-                  {u.status === 'invited' && Boolean(u.deleteRequested) && <div className="muted small">Đang chờ xóa</div>}</td>
+                  {Boolean(u.deleteRequested) && <div className="muted small">Đang chờ xóa</div>}</td>
                 <td data-label="Đăng nhập gần nhất">{formatDate(u.last_login_at, true)}</td>
                 <td data-label="">
                   <div className="row-actions">
                     {(!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setEditing(u)}>Sửa</button>}
                     {full && (!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => setPhotoFor(u)}>Ảnh</button>}
                     {u.status === 'invited' && <button className="btn btn-link" onClick={() => resend(u)}>Gửi lại link</button>}
-                    {owner && u.status === 'invited' && !u.is_owner && <button className="btn btn-link danger" onClick={() => remove(u)}>Xóa</button>}
-                    {!owner && u.status === 'invited' && !u.is_owner && (!u.deleteRequested
+                    {owner && !u.is_owner && <button className="btn btn-link danger" onClick={() => remove(u)}>Xóa</button>}
+                    {!owner && !u.is_owner && (!u.deleteRequested
                       ? <button className="btn btn-link danger" onClick={() => setAskDelete(u)}>Yêu cầu xóa</button>
                       : u.deleteRequestedBy === me.id && <button className="btn btn-link" onClick={() => clearRequest(u)}>Rút yêu cầu xóa</button>)}
                     {u.status === 'active' && (!u.is_owner || u.id === me.id) && <button className="btn btn-link" onClick={() => resetLink(u)}>Đặt lại mật khẩu</button>}

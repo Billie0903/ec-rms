@@ -44,7 +44,7 @@ final class UserModel
 
     public static function list(array $q): array
     {
-        $where = [];
+        $where = ['deleted_at IS NULL'];
         $params = [];
         if (!empty($q['role'])) { $where[] = 'role = ?'; $params[] = $q['role']; }
         if (($q['q'] ?? '') !== '') { $where[] = '(full_name LIKE ? OR email LIKE ? OR phone LIKE ?)'; $like = '%' . $q['q'] . '%'; array_push($params, $like, $like, $like); }
@@ -52,21 +52,21 @@ final class UserModel
             'SELECT ' . self::cols() . ',
                     (SELECT COUNT(*) FROM resident_relatives rr WHERE rr.relative_user_id = users.id AND rr.active = 1) AS linkedResidents,
                     delete_requested_at IS NOT NULL AS deleteRequested, delete_requested_by AS deleteRequestedBy
-               FROM users ' . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
+               FROM users WHERE ' . implode(' AND ', $where) . "
               ORDER BY FIELD(role, 'admin', 'office', 'head_nurse', 'pharmacist', 'nurse', 'relative'), is_owner DESC, full_name",
             $params,
         );
     }
 
-    /** Accounts someone asked the Owner to delete. A request lapses when the account is activated. */
+    /** Accounts someone asked the Owner to delete. */
     public static function deleteRequests(): array
     {
         return Db::query(
-            "SELECT u.id, u.full_name, u.email, u.phone, u.role, u.created_at, u.delete_requested_at AS requestedAt, u.delete_reason AS reason,
+            "SELECT u.id, u.full_name, u.email, u.phone, u.role, u.status, u.created_at, u.delete_requested_at AS requestedAt, u.delete_reason AS reason,
                     b.full_name AS requestedByName, b.role AS requestedByRole,
                     (SELECT COUNT(*) FROM resident_relatives rr WHERE rr.relative_user_id = u.id AND rr.active = 1) AS linkedResidents
                FROM users u LEFT JOIN users b ON b.id = u.delete_requested_by
-              WHERE u.delete_requested_at IS NOT NULL AND u.status = 'invited'
+              WHERE u.delete_requested_at IS NOT NULL AND u.deleted_at IS NULL
               ORDER BY u.delete_requested_at",
         );
     }

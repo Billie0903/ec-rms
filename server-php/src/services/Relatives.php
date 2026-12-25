@@ -30,7 +30,8 @@ final class Relatives
                 $invite = Invites::create($user, $actorId);
                 Audit::record($actorId, 'user.create', 'user', $id, after: ['role' => 'relative'], ip: $ip);
             } else {
-                $user = UserModel::findById((int) $d['relativeUserId']) ?? throw ApiError::notFound('Relative account not found.');
+                $user = Db::value('SELECT deleted_at IS NULL FROM users WHERE id = ?', [(int) $d['relativeUserId']]) ? UserModel::findById((int) $d['relativeUserId']) : null;
+                $user ?? throw ApiError::notFound('Relative account not found.');
                 if ($user['role'] !== 'relative') throw ApiError::badRequest('Only accounts with the Relative role can be linked.');
             }
 

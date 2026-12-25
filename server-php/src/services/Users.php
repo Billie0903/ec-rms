@@ -28,6 +28,8 @@ final class Users
     /** Office may not touch an Admin account, nor make anyone an Admin. */
     private static function assertReach(array $actor, ?array $target, ?string $newRole = null): void
     {
+        // A deleted account can't be edited, re-enabled or given a sign-in link again.
+        if ($target && Db::value('SELECT deleted_at FROM users WHERE id = ?', [$target['id']])) throw ApiError::notFound('User not found.');
         if (!self::limited($actor)) return;
         if (($target && $target['role'] === 'admin') || $newRole === 'admin') {
             throw ApiError::forbidden('Only an Admin can create or change Admin accounts.');
@@ -121,20 +123,34 @@ final class Users
      * Remove an account that was created by mistake (wrong email, a test). Owner only, and only while it
      * was never activated: a used account keeps its name on care records, so it is disabled instead.
      */
+    /**
+     * Owner only. A never-activated account is removed outright. A used one keeps its row, so past care records
+     * keep the name, but loses its email, phone, password, photo and family links, and disappears from the lists.
+     */
     public static function delete(int $id, array $actor, string $ip): void
     {
         if (!$actor['is_owner']) throw ApiError::forbidden('Only the Owner can delete accounts.');
         $photo = Db::transaction(function () use ($id, $actor, $ip) {
             // Locked, so the person cannot activate the account while it is being removed.
-            $u = Db::one('SELECT full_name, email, phone, role, status, is_owner, photo_file FROM users WHERE id = ? FOR UPDATE', [$id])
+            $u = Db::one('SELECT full_name, email, phone, role, status, is_owner, photo_file FROM users WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [$id])
                 ?? throw ApiError::notFound('User not found.');
             if ($u['is_owner']) throw ApiError::forbidden('The Owner account cannot be deleted.');
-            if ($u['status'] !== 'invited') throw ApiError::conflict('This account has been activated. Disable it instead.');
-            $residents = array_map('intval', array_column(Db::query('SELECT resident_id FROM resident_relatives WHERE relative_user_id = ?', [$id]), 'resident_id'));
-            Db::exec('DELETE FROM resident_relatives WHERE relative_user_id = ?', [$id]);
-            Db::exec('DELETE FROM users WHERE id = ?', [$id]);
+            $residents = array_map('intval', array_column(Db::query('SELECT resident_id FROM resident_relatives WHERE relative_user_id = ? AND active = 1', [$id]), 'resident_id'));
+            $nursed = array_map('intval', array_column(Db::query('SELECT id FROM residents WHERE primary_nurse_id = ?', [$id]), 'id'));
+            if ($u['status'] === 'invited') {
+                Db::exec('DELETE FROM resident_relatives WHERE relative_user_id = ?', [$id]);
+                Db::exec('DELETE FROM users WHERE id = ?', [$id]);
+            } else {
+                Db::exec('DELETE FROM resident_relatives WHERE relative_user_id = ?', [$id]); // the audit entry keeps which residents
+                Db::exec('UPDATE residents SET primary_nurse_id = NULL WHERE primary_nurse_id = ?', [$id]);
+                Db::exec('DELETE FROM account_invites WHERE user_id = ?', [$id]);
+                Db::exec("UPDATE users SET email = NULL, phone = NULL, password_hash = NULL, photo_file = NULL, status = 'disabled',
+                                 password_changed_at = NOW(), deleted_at = NOW(), delete_requested_at = NULL, delete_requested_by = NULL, delete_reason = NULL
+                           WHERE id = ?", [$id]);
+            }
             Audit::record((int) $actor['id'], 'user.delete', 'user', $id,
-                ['fullName' => $u['full_name'], 'email' => $u['email'], 'phone' => $u['phone'], 'role' => $u['role'], 'linkedResidentIds' => $residents], null, $ip);
+                ['fullName' => $u['full_name'], 'email' => $u['email'], 'phone' => $u['phone'], 'role' => $u['role'], 'status' => $u['status'],
+                 'linkedResidentIds' => $residents, 'primaryNurseOfResidentIds' => $nursed], null, $ip);
             return $u['photo_file'];
         });
         Images::delete($photo);
@@ -150,10 +166,9 @@ final class Users
     public static function requestDelete(int $id, string $reason, array $actor, string $ip): void
     {
         Db::transaction(function () use ($id, $reason, $actor, $ip) {
-            $u = Db::one('SELECT role, status, is_owner, delete_requested_at FROM users WHERE id = ? FOR UPDATE', [$id]) ?? throw ApiError::notFound('User not found.');
+            $u = Db::one('SELECT id, role, status, is_owner, delete_requested_at FROM users WHERE id = ? FOR UPDATE', [$id]) ?? throw ApiError::notFound('User not found.');
             self::assertReach($actor, $u);
             if ($u['is_owner']) throw ApiError::forbidden('The Owner account cannot be deleted.');
-            if ($u['status'] !== 'invited') throw ApiError::conflict('This account has been activated. Disable it instead.');
             if ($u['delete_requested_at']) throw ApiError::conflict('There is already a request for this account.');
             Db::exec('UPDATE users SET delete_requested_at = NOW(), delete_requested_by = ?, delete_reason = ? WHERE id = ?', [(int) $actor['id'], $reason, $id]);
             Audit::record((int) $actor['id'], 'user.delete_request', 'user', $id, after: ['reason' => $reason], ip: $ip);
